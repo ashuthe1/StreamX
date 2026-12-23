@@ -5,40 +5,41 @@ const token = (light, dark) => ({ default: light, _dark: dark });
 const theme = extendTheme({
   config: { initialColorMode: 'dark', useSystemColorMode: false },
   fonts: {
-    heading: `'Manrope', system-ui, sans-serif`,
+    heading: `'Oxanium', 'Manrope', system-ui, sans-serif`,
     body: `'Manrope', system-ui, sans-serif`,
     mono: `'JetBrains Mono', ui-monospace, monospace`,
   },
   colors: {
     brand: {
-      50: '#e3faf0', 100: '#c4f3de', 200: '#93e8c1', 300: '#66dba6', 400: '#41cb8f',
-      500: '#2bb07a', 600: '#1f8a60', 700: '#1a6b4c', 800: '#16503a', 900: '#103a2b',
+      50: '#e6f9ff', 100: '#c9d2ff', 200: '#a5efff', 300: '#7fe8ff', 400: '#5ce1ff',
+      500: '#2fb8dc', 600: '#3a45f0', 700: '#2b34c4', 800: '#1d2486', 900: '#12174f',
     },
   },
   semanticTokens: {
     colors: {
-      canvas: token('#f6f8f7', '#0d1011'),
-      surface: token('#ffffff', '#131718'),
-      raised: token('#ecf0ee', '#1a1f21'),
-      hover: token('#e1e7e4', '#232a2c'),
-      line: token('#dbe2df', '#232a2c'),
-      strong: token('#14201c', '#eef2f1'),
-      muted: token('#586762', '#98a4a3'),
-      faint: token('#c2ccc8', '#39444a'),
-      accent: token('#1b7f58', '#41cb8f'),
-      accentHover: token('#166a49', '#66dba6'),
-      onAccent: token('#ffffff', '#0d1011'),
-      tint: token('#dff3ea', '#14261f'),
-      bubble: token('#1b7f58', '#1a6b4c'),
-      warn: token('#a85507', '#f6ad55'),
-      danger: token('#c53030', '#fc8181'),
+      canvas: token('#f2f4fb', '#06080f'),
+      surface: token('#ffffff', '#0b0f1a'),
+      raised: token('#e8ecf8', '#121828'),
+      hover: token('#dce2f3', '#1a2236'),
+      line: token('#d3daec', '#1e273d'),
+      strong: token('#0c1226', '#e9eefc'),
+      muted: token('#55607f', '#8e9ab8'),
+      faint: token('#b5bfd8', '#33405f'),
+      accent: token('#2b3be0', '#5ce1ff'),
+      accentHover: token('#1f2cba', '#8bebff'),
+      onAccent: token('#ffffff', '#04121a'),
+      tint: token('#e4e8ff', '#0b1f33'),
+      bubble: token('#3a45f0', '#3a45f0'),
+      lattice: token('#5a68f5', '#7f8cff'),
+      warn: token('#a85507', '#ffb454'),
+      danger: token('#c8324d', '#ff7a90'),
     },
   },
   styles: {
     global: {
       'html, body, #root': { height: '100%' },
       body: { bg: 'canvas', color: 'strong' },
-      '::selection': { bg: 'brand.300', color: '#0d1011' },
+      '::selection': { bg: 'brand.300', color: '#04121a' },
       '*': { scrollbarWidth: 'thin', scrollbarColor: 'var(--chakra-colors-faint) transparent' },
       '@media (prefers-reduced-motion: reduce)': {
         '*, *::before, *::after': { animationDuration: '0.01ms !important', transitionDuration: '0.01ms !important' },
@@ -46,7 +47,7 @@ const theme = extendTheme({
     },
   },
   components: {
-    Heading: { baseStyle: { fontWeight: 700, letterSpacing: '-0.02em' } },
+    Heading: { baseStyle: { fontWeight: 700, letterSpacing: '-0.01em' } },
     Button: {
       baseStyle: { fontWeight: 600, borderRadius: 'lg' },
       variants: {

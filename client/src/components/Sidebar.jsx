@@ -6,7 +6,7 @@ import {
 import { CloseIcon, EditIcon, SearchIcon } from '@chakra-ui/icons';
 import UserAvatar from './UserAvatar';
 import { ago, shortWhen } from '../lib/format';
-import { BOT } from '../lib/session';
+import { BOT, displayName } from '../lib/session';
 
 function preview({ last }, username) {
   if (last.locked) return 'Locked message';
@@ -37,7 +37,7 @@ function Row({ person, username, unread, selected, onClick }) {
       <UserAvatar name={person.username} online={person.online} size={12} />
       <Box flex={1} minW={0}>
         <Flex justify="space-between" align="baseline" gap={2}>
-          <Text fontWeight={600} noOfLines={1}>{person.username}</Text>
+          <Text fontWeight={600} noOfLines={1}>{displayName(person.username)}</Text>
           {last && <Text fontSize="xs" color={unread ? 'accent' : 'muted'} flexShrink={0}>{shortWhen(last.timestamp)}</Text>}
         </Flex>
         <Flex justify="space-between" align="center" gap={2}>
@@ -76,7 +76,7 @@ export default function Sidebar({ username, status, people, unread, peer, onSele
   const input = useRef(null);
   const needle = query.trim().toLowerCase();
   const all = people || [];
-  const matches = all.filter(p => p.username.toLowerCase().includes(needle));
+  const matches = all.filter(p => displayName(p.username).toLowerCase().includes(needle));
   const chats = matches
     .filter(p => p.last || p.username === BOT || p.username === peer)
     .sort((a, b) => (b.last ? b.last.timestamp : 0) - (a.last ? a.last.timestamp : 0));

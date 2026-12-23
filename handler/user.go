@@ -36,7 +36,7 @@ func (h *Handler) Register(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest,
 			"username must be 2-32 letters, digits, '_', '-' or '.', and password 6-72 characters")
 	}
-	if strings.EqualFold(body.Username, chatbot.Username) {
+	if strings.EqualFold(body.Username, chatbot.Username) || strings.EqualFold(body.Username, chatbot.Name) {
 		return fiber.NewError(fiber.StatusConflict, "username is already taken")
 	}
 

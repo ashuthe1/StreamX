@@ -141,6 +141,7 @@ func TestRegisterAndLogin(t *testing.T) {
 	}{
 		{"duplicate", "/register", object{"username": u.name, "password": "secret1"}, 409},
 		{"bot name", "/register", object{"username": "chatbot", "password": "secret1"}, 409},
+		{"assistant name", "/register", object{"username": "Jarvis", "password": "secret1"}, 409},
 		{"no username", "/register", object{"password": "secret1"}, 400},
 		{"short password", "/register", object{"username": "someone", "password": "x"}, 400},
 		{"bad characters", "/register", object{"username": "a b?c", "password": "secret1"}, 400},

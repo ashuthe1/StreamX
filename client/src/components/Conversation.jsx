@@ -9,7 +9,7 @@ import MessageBubble from './MessageBubble';
 import UserAvatar from './UserAvatar';
 import { ago, day } from '../lib/format';
 import { downloadBlob } from '../lib/keys';
-import { BOT } from '../lib/session';
+import { BOT, BOT_NAME, displayName } from '../lib/session';
 
 const PROMPTS = ["What's the weather in Tokyo?", 'Top news in the US', 'Explain Kafka in one sentence'];
 
@@ -20,7 +20,7 @@ function Welcome({ onSelect }) {
         <Image src="/logo.svg" alt="" boxSize={16} />
         <Heading size="md">Your messages are ready when you are</Heading>
         <Text color="muted" lineHeight={1.6}>Pick a chat on the left, find someone new, or try the assistant.</Text>
-        <Button variant="quiet" onClick={() => onSelect(BOT)}>Ask ChatBot something</Button>
+        <Button variant="quiet" onClick={() => onSelect(BOT)}>Ask {BOT_NAME} something</Button>
       </Stack>
     </Center>
   );
@@ -31,12 +31,12 @@ function Intro({ peer }) {
   return (
     <Stack align="center" textAlign="center" spacing={3} pt={6} pb={4}>
       <UserAvatar name={peer} size={16} />
-      <Heading as="h2" size="md">{peer}</Heading>
+      <Heading as="h2" size="md">{displayName(peer)}</Heading>
       <HStack color="muted" fontSize="sm">
         {!isBot && <FaLock size={11} />}
         <Text>
           {isBot
-            ? "ChatBot reads what you write, so this chat isn't end-to-end encrypted."
+            ? `${BOT_NAME} reads what you write, so this chat isn't end-to-end encrypted.`
             : `End-to-end encrypted. Only you and ${peer} can read this chat.`}
         </Text>
       </HStack>
@@ -47,7 +47,7 @@ function Intro({ peer }) {
 function Typing() {
   return (
     <HStack mt={4} bg="surface" w="fit-content" px={4} py={3.5} borderRadius="2xl" borderBottomLeftRadius="md" spacing={1.5}
-      role="status" aria-label="ChatBot is typing">
+      role="status" aria-label={`${BOT_NAME} is typing`}>
       {[0, 1, 2].map(i => (
         <Box key={i} boxSize={1.5} borderRadius="full" bg="muted" sx={{
           animation: `typing 1.2s ${i * 0.15}s infinite ease-in-out`,
@@ -156,7 +156,7 @@ export default function Conversation({ chat, username, peer, contact, onSelect, 
           display={{ md: 'none' }} onClick={onBack} />
         <UserAvatar name={peer} online={contact && contact.online} />
         <Box flex={1} minW={0}>
-          <Text fontWeight={700} noOfLines={1}>{peer}</Text>
+          <Text fontWeight={700} noOfLines={1}>{displayName(peer)}</Text>
           <Text fontSize="sm" color="muted" noOfLines={1}>
             {isBot ? 'AI assistant' : contact && (contact.online ? 'Online' : ago(contact.last_activity))}
           </Text>

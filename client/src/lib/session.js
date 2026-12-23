@@ -5,6 +5,9 @@ const WS_URL = process.env.REACT_APP_WS_URL || 'ws://localhost:3001';
 const ACK_TIMEOUT = 10000;
 
 export const BOT = 'ChatBot';
+export const BOT_NAME = 'Jarvis';
+
+export const displayName = username => (username === BOT ? BOT_NAME : username);
 export const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 function parsePayload(text) {

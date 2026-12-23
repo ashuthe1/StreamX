@@ -6,6 +6,7 @@ import {
 } from '@chakra-ui/react';
 import { ViewIcon, ViewOffIcon } from '@chakra-ui/icons';
 import Brand from '../components/Brand';
+import Lattice from '../components/Lattice';
 import { api } from '../lib/api';
 import { signedIn } from '../lib/prefs';
 
@@ -52,10 +53,12 @@ export default function Auth({ mode }) {
   };
 
   return (
-    <Flex minH="100dvh" direction="column" px={5}>
-      <Box py={5} maxW="6xl" w="full" mx="auto"><Brand /></Box>
-      <Flex flex={1} align="center" justify="center" pb={20}>
-        <Stack as="form" onSubmit={submit} spacing={6} w="full" maxW="380px">
+    <Flex minH="100dvh" direction="column" px={5} position="relative" overflow="hidden">
+      <Lattice position="absolute" inset={0} w="full" h="full" opacity={0.6} />
+      <Box position="relative" py={5} maxW="6xl" w="full" mx="auto"><Brand /></Box>
+      <Flex position="relative" flex={1} align="center" justify="center" pb={20}>
+        <Stack as="form" onSubmit={submit} spacing={6} w="full" maxW="440px" bg="surface" border="1px solid" borderColor="line"
+          borderRadius="3xl" p={{ base: 6, sm: 8 }} boxShadow="2xl">
           <Box>
             <Heading as="h1" size="lg">{copy.title}</Heading>
             <Text color="muted" mt={2}>

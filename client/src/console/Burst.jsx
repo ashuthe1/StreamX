@@ -49,7 +49,7 @@ export default function Burst({ ready, send, listen }) {
   return (
     <Stack spacing={6}>
       <Text color="muted" fontSize="sm" maxW="60ch">
-        Alice sends every message at once. Times run from pressing send to Bob having it decrypted.
+        Ashutosh sends every message at once. Times run from pressing send to Misa having it decrypted.
       </Text>
       <HStack>
         <Select size="sm" w="150px" borderColor="line" borderRadius="lg" value={count} aria-label="Messages to send"

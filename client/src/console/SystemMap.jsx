@@ -1,120 +1,150 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Box } from '@chakra-ui/react';
+import { IDS, nameOf } from './demo';
 
 const color = name => `var(--chakra-colors-${name})`;
 
-const NODES = {
-  left: { x: 110, y: 150 },
-  right: { x: 530, y: 150 },
-  redis: { x: 320, y: 60 },
-  kafka: { x: 320, y: 172 },
-  postgres: { x: 320, y: 268 },
-};
-const WIDTH = 124;
-const HEIGHT = 52;
+const MIDDLE = 150;
+const CENTER = 400;
+const SERVER = { left: 210, right: 590 };
+const PERSON = { left: 48, right: 752 };
+const WIDTH = 136;
+const HEIGHT = 58;
+const HALF = WIDTH / 2;
+const STEP = 0.22;
 
-function Node({ id, title, subtitle, lit }) {
-  const { x, y } = NODES[id];
+function Node({ x, y, title, subtitle, lit }) {
   return (
-    <g transform={`translate(${x - WIDTH / 2} ${y - HEIGHT / 2})`}>
-      <rect width={WIDTH} height={HEIGHT} rx="12" fill={color(lit ? 'tint' : 'surface')} stroke={color(lit ? 'accent' : 'line')}
-        strokeWidth={lit ? 1.5 : 1} style={{ transition: 'fill 0.3s, stroke 0.3s' }} />
-      <text x={WIDTH / 2} y={22} textAnchor="middle" fontSize="13.5" fontWeight="700" fill={color('strong')}>{title}</text>
-      <text x={WIDTH / 2} y={39} textAnchor="middle" fontSize="11" fill={color('muted')}>{subtitle}</text>
+    <g transform={`translate(${x - HALF} ${y - HEIGHT / 2})`}>
+      <rect width={WIDTH} height={HEIGHT} rx="14" fill={color(lit ? 'tint' : 'surface')} stroke={color(lit ? 'accent' : 'faint')}
+        strokeWidth={lit ? 1.75 : 1} style={{ transition: 'fill 0.3s, stroke 0.3s' }} />
+      <text x={HALF} y={25} textAnchor="middle" fontSize="15" fontWeight="700" fill={color('strong')}>{title}</text>
+      <text x={HALF} y={43} textAnchor="middle" fontSize="12" fill={color('muted')}>{subtitle}</text>
     </g>
   );
 }
 
-function Edge({ d, lit, warn, order = 0, uid, label, at }) {
+function Person({ side, name, online, lit }) {
+  const x = PERSON[side];
   return (
-    <>
-      <path d={d} fill="none" stroke={color('line')} strokeWidth="2" />
-      {(lit || warn) && (
-        <path key={uid} d={d} fill="none" pathLength="1" stroke={color(warn ? 'warn' : 'accent')} strokeWidth="2.5"
+    <g>
+      <circle cx={x} cy={MIDDLE} r="26" fill={color(lit ? 'bubble' : 'raised')} stroke={color(lit ? 'accent' : 'faint')}
+        strokeWidth={lit ? 1.75 : 1} style={{ transition: 'fill 0.3s, stroke 0.3s' }} />
+      <text x={x} y={MIDDLE + 5} textAnchor="middle" fontSize="15" fontWeight="700" fill={lit ? '#fff' : color('strong')}>
+        {name.slice(0, 2).toUpperCase()}
+      </text>
+      <text x={x} y={MIDDLE + 46} textAnchor="middle" fontSize="13" fontWeight="600" fill={color('strong')}>{name}</text>
+      <text x={x} y={MIDDLE + 62} textAnchor="middle" fontSize="11.5" fill={color(online ? 'muted' : 'warn')}>
+        {online ? 'online' : 'offline'}
+      </text>
+    </g>
+  );
+}
+
+function Edge({ path, lit, warn, order = 0, uid, label, at, anchor = 'middle' }) {
+  const packet = useRef(null);
+  const active = lit || warn;
+
+  useEffect(() => {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!lit || still || !packet.current) return;
+    packet.current.querySelectorAll('animateMotion, set').forEach(el => el.beginElementAt && el.beginElementAt(order * STEP));
+  }, [lit, uid, order]);
+
+  return (
+    <g>
+      <path d={path} fill="none" stroke={color('line')} strokeWidth="2" />
+      {active && (
+        <path key={uid} d={path} fill="none" pathLength="1" stroke={color(warn ? 'warn' : 'accent')} strokeWidth="2.5"
           strokeLinecap="round" strokeDasharray={warn ? '0.04 0.05' : '1'}
-          style={warn ? undefined : { animation: `draw 0.35s ${order * 0.16}s both ease-out` }} />
+          style={warn ? undefined : { animation: `draw ${STEP * 1.6}s ${order * STEP}s both ease-out` }} />
       )}
-      {(lit || warn) && label && (
-        <text key={`${uid}-label`} x={at[0]} y={at[1]} textAnchor={at[2] || 'middle'} fontSize="11.5" fontWeight="600"
-          fill={color(warn ? 'warn' : 'accent')} stroke={color('canvas')} strokeWidth="5" paintOrder="stroke">
+      {lit && (
+        <circle ref={packet} r="5.5" fill={color('strong')} opacity="0">
+          <animateMotion begin="indefinite" dur={`${STEP * 1.6}s`} path={path} />
+          <set attributeName="opacity" to="1" begin="indefinite" dur={`${STEP * 1.6}s`} />
+        </circle>
+      )}
+      {active && label && (
+        <text x={at[0]} y={at[1]} textAnchor={anchor} fontSize="13" fontWeight="700" fill={color(warn ? 'warn' : 'accent')}>
           {label}
         </text>
       )}
-    </>
+    </g>
   );
+}
+
+// Every path is drawn in the direction the message travels.
+const between = (from, to, y) => (from < to ? `M${from + HALF} ${y}H${to - HALF}` : `M${from - HALF} ${y}H${to + HALF}`);
+
+function overRedis(side, outgoing) {
+  const x = SERVER[side];
+  const inward = side === 'left' ? 1 : -1;
+  const edge = CENTER - inward * HALF;
+  const top = 45;
+  const bottom = MIDDLE - HEIGHT / 2;
+  return outgoing
+    ? `M${x} ${bottom}V${top + 24}Q${x} ${top} ${x + inward * 24} ${top}H${edge}`
+    : `M${edge} ${top}H${x + inward * 24}Q${x} ${top} ${x} ${top + 24}V${bottom}`;
 }
 
 export default function SystemMap({ uid, route, users, people }) {
   const { stages = {} } = route || {};
-  const has = stage => Boolean(stages[stage]);
+  const names = { left: people[IDS[0]].username, right: people[IDS[1]].username };
+  const sideOf = username => (username === names.left ? 'left' : username === names.right ? 'right' : null);
+  const receiver = route ? sideOf(route.to) : null;
+  // Jarvis has no browser: replies start on the server that asked.
+  const sender = route ? sideOf(route.from) || receiver : null;
+  const fromBrowser = Boolean(route && sideOf(route.from));
+  const missed = Boolean(stages.offline && !stages.delivered);
   const when = stage => stages[stage] && stages[stage].when;
-  // Bot replies start on the server that asked, so they leave from the recipient's side.
-  const names = { left: people.alice.username, right: people.bob.username };
-  const sender = route && (route.from === names.right || (route.from !== names.left && route.to === names.right)) ? 'right' : 'left';
-  const receiver = route && (route.to === names.left ? 'left' : route.to === names.right ? 'right' : null);
-  const serverOf = side => {
-    if (route && side === sender && stages.received) return stages.received.server;
-    if (route && side === receiver && stages.delivered) return stages.delivered.server;
-    return users[side === 'left' ? 'alice' : 'bob'].server;
-  };
-  const sent = side => side === sender;
-  const got = side => side === receiver;
-  const fromBrowser = side => sent(side) && Boolean(route && route.encrypted);
-  const missed = has('offline') && !has('delivered');
 
-  const browserEdge = side => {
-    const outer = side === 'left' ? 0 : 640;
-    const inner = side === 'left' ? NODES.left.x - WIDTH / 2 : NODES.right.x + WIDTH / 2;
-    const up = sent(side);
-    return (
-      <Edge
-        key={side}
-        uid={uid}
-        d={up ? `M${outer} 150H${inner}` : `M${inner} 150H${outer}`}
-        lit={(up && fromBrowser(side)) || (got(side) && has('delivered'))}
-        order={up ? 0 : 4}
-      />
-    );
+  const serverName = side => {
+    if (side === sender && stages.received) return stages.received.server;
+    if (side === receiver && stages.delivered) return stages.delivered.server;
+    return users[IDS[side === 'left' ? 0 : 1]].server;
   };
-  const x = { left: NODES.left.x, right: NODES.right.x };
-  const kafkaEdge = side => {
-    const edge = side === 'left' ? 320 - WIDTH / 2 : 320 + WIDTH / 2;
-    const start = side === 'left' ? x.left + WIDTH / 2 : x.right - WIDTH / 2;
+
+  const side = which => {
+    const server = SERVER[which];
+    const person = PERSON[which];
+    const sends = which === sender;
+    const receives = which === receiver;
+    const user = IDS[which === 'left' ? 0 : 1];
+    const outer = which === 'left' ? [person + 26, server - HALF] : [person - 26, server + HALF];
+    const upload = sends && fromBrowser;
+    const both = sends && receives;
+    const labelX = (server + CENTER) / 2 + (which === 'left' ? -16 : 16);
     return (
-      <Edge key={side} uid={uid} d={`M${start} 162H${edge}`} lit={sent(side) && has('kafka')} order={1} label={when('kafka')}
-        at={[(start + edge) / 2, 180]} />
-    );
-  };
-  const redisEdge = side => {
-    const edge = side === 'left' ? 320 - WIDTH / 2 : 320 + WIDTH / 2;
-    const up = `M${x[side]} 124V84Q${x[side]} 60 ${x[side] + (side === 'left' ? 24 : -24)} 60H${edge}`;
-    const down = `M${edge} 60H${x[side] + (side === 'left' ? 24 : -24)}Q${x[side]} 60 ${x[side]} 84V124`;
-    const outgoing = sent(side) && has('redis');
-    const incoming = got(side) && (has('delivered') || missed);
-    const both = outgoing && incoming;
-    return (
-      <Edge key={side} uid={uid} d={incoming && !both ? down : up} lit={outgoing || (incoming && !missed)}
-        warn={incoming && missed && !outgoing} order={incoming && !both ? 3 : 2}
-        label={incoming && !both ? (missed ? 'offline' : when('delivered')) : when(both ? 'delivered' : 'redis')}
-        at={[side === 'left' ? 178 : 462, 48]} />
+      <g key={which}>
+        <Edge uid={uid} path={upload ? `M${outer[0]} ${MIDDLE}H${outer[1]}` : `M${outer[1]} ${MIDDLE}H${outer[0]}`}
+          lit={(upload && Boolean(stages.received)) || (receives && Boolean(stages.delivered))} order={upload ? 0 : 4} />
+        <Edge uid={uid} path={overRedis(which, !receives || both)}
+          lit={(sends && Boolean(stages.redis)) || (receives && Boolean(stages.delivered))}
+          warn={receives && !sends && missed} order={receives && !both ? 3 : 2}
+          label={receives && !both ? (missed ? 'offline' : when('delivered')) : when(both ? 'delivered' : 'redis')}
+          at={[labelX, 34]} />
+        <Edge uid={uid} path={between(server, CENTER, MIDDLE)} lit={sends && Boolean(stages.kafka)} order={1} label={when('kafka')}
+          at={[(server + CENTER) / 2, MIDDLE - 10]} />
+        <Node x={server} y={MIDDLE} title={serverName(which) || 'No server'} subtitle="Go server"
+          lit={(sends && Boolean(stages.received)) || (receives && Boolean(stages.delivered))} />
+        <Person side={which} name={nameOf(user)} online={users[user].status === 'online'}
+          lit={upload || (receives && Boolean(stages.delivered))} />
+      </g>
     );
   };
 
   return (
-    <Box as="svg" viewBox="0 0 640 306" w="full" maxH="38vh" role="img" fontFamily="body"
+    <Box as="svg" viewBox="0 0 800 300" w="full" maxW="920px" mx="auto" display="block" role="img" fontFamily="body"
       aria-label={uid ? 'Route the selected message took through the servers' : 'Map of the servers'}
       sx={{ '@keyframes draw': { from: { strokeDashoffset: 1 }, to: { strokeDashoffset: 0 } } }}>
-      {['left', 'right'].map(browserEdge)}
-      {['left', 'right'].map(redisEdge)}
-      {['left', 'right'].map(kafkaEdge)}
-      <Edge uid={uid} d="M320 198V242" lit={has('persisted')} order={3} label={when('persisted')} at={[330, 225, 'start']} />
-      {['left', 'right'].map(side => (
-        <Node key={side} id={side} title={serverOf(side) || 'No server'} subtitle={side === 'left' ? 'Alice’s server' : 'Bob’s server'}
-          lit={(sent(side) && has('received')) || (got(side) && has('delivered'))} />
-      ))}
-      <Node id="redis" title="Redis" subtitle="live delivery" lit={has('redis')} />
-      <Node id="kafka" title="Kafka" subtitle="message queue" lit={has('kafka')} />
-      <Node id="postgres" title="Postgres" subtitle="history" lit={has('persisted')} />
+      {side('left')}
+      {side('right')}
+      <Edge uid={uid} path={`M${CENTER} ${MIDDLE + HEIGHT / 2}V${255 - HEIGHT / 2}`} lit={Boolean(stages.persisted)} order={3}
+        label={when('persisted')} at={[CENTER + 12, 207]} anchor="start" />
+      <Node x={CENTER} y={45} title="Redis" subtitle="live delivery" lit={Boolean(stages.redis)} />
+      <Node x={CENTER} y={MIDDLE} title="Kafka" subtitle="message queue" lit={Boolean(stages.kafka)} />
+      <Node x={CENTER} y={255} title="Postgres" subtitle="history" lit={Boolean(stages.persisted)} />
     </Box>
   );
 }

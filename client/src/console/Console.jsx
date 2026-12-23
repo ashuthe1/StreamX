@@ -9,13 +9,14 @@ import Checks from './Checks';
 import EventLog from './EventLog';
 import KyberBench from './KyberBench';
 import MessageDetail from './MessageDetail';
+import Stats from './Stats';
 import SystemMap from './SystemMap';
 import UserPanel from './UserPanel';
+import { IDS, otherOf, playDemo } from './demo';
 import { describe } from './route';
 import { createTestUser } from './testUser';
 
 const MAX_TRACES = 1000;
-const IDS = ['alice', 'bob'];
 
 const initial = {
   traces: [],
@@ -91,6 +92,7 @@ export default function Console() {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const { servers, traceEnabled } = useServers();
+  const [demo, setDemo] = useState(null);
   const listeners = useRef(new Set());
 
   useEffect(() => {
@@ -123,7 +125,7 @@ export default function Console() {
   }, [attempt]);
 
   const send = useCallback(async (id, payload, { select = true } = {}) => {
-    const to = payload.to || people[IDS.find(other => other !== id)].username;
+    const to = payload.to || people[otherOf(id)].username;
     const { message, sent } = people[id].session.send(to, { text: payload.text });
     dispatch({ type: 'message', id, message: { ...message, state: 'sending' } });
     if (select) setSelected(message.uid);
@@ -135,7 +137,32 @@ export default function Console() {
     }
   }, [people]);
 
+  const startDemo = useCallback(() => {
+    const controller = new AbortController();
+    setDemo(controller);
+    playDemo(send, controller.signal).finally(() => setDemo(current => (current === controller ? null : current)));
+    return controller;
+  }, [send]);
+
+  const stopDemo = () => {
+    if (demo) demo.abort();
+    setDemo(null);
+  };
+
+  useEffect(() => {
+    if (!people) return undefined;
+    const controller = startDemo();
+    return () => controller.abort();
+  }, [people, startDemo]);
+
+  // Picking or writing something yourself takes over from the demo.
+  const select = uid => {
+    stopDemo();
+    setSelected(uid);
+  };
+
   const toggle = async id => {
+    stopDemo();
     const { session } = people[id];
     if (state.users[id].status === 'online') {
       session.stopped = true;
@@ -147,7 +174,7 @@ export default function Console() {
     session.attempts = 0;
     dispatch({ type: 'user', id, change: { status: 'connecting' } });
     await session.connect();
-    const other = people[IDS.find(x => x !== id)].username;
+    const other = people[otherOf(id)].username;
     const missed = await session.history(other).catch(() => []);
     missed.forEach(message => dispatch({ type: 'message', id, message }));
   };
@@ -173,7 +200,7 @@ export default function Console() {
         ) : (
           <Stack align="center" spacing={4}>
             <Spinner color="accent" />
-            <Text color="muted">Signing up two test users…</Text>
+            <Text color="muted">Connecting Ashutosh and Misa…</Text>
           </Stack>
         )}
       </Center>
@@ -181,15 +208,22 @@ export default function Console() {
   }
 
   const panel = id => (
-    <UserPanel username={people[id].username} user={state.users[id]} selected={selected} onSelect={setSelected}
-      onSend={payload => send(id, payload)} onToggle={() => toggle(id)} />
+    <UserPanel username={people[id].username} user={state.users[id]} selected={selected} onSelect={select}
+      onSend={payload => {
+        stopDemo();
+        send(id, payload);
+      }} onToggle={() => toggle(id)} />
   );
 
   return (
     <Flex direction="column" h={{ base: 'auto', lg: '100dvh' }} minH="100dvh">
       <Flex as="header" px={5} py={3} gap={4} align="center" wrap="wrap" bg="surface" borderBottom="1px solid" borderColor="line">
         <Brand />
-        <Text as="h1" color="muted" fontWeight={600} flex={1}>Live console</Text>
+        <Text as="h1" fontFamily="heading" color="muted" fontWeight={600} flex={1}>Live console</Text>
+        <Button size="sm" variant={demo ? 'quiet' : 'primary'} onClick={demo ? stopDemo : startDemo}
+          isDisabled={!demo && IDS.some(id => state.users[id].status !== 'online')}>
+          {demo ? 'Stop demo' : 'Play demo chat'}
+        </Button>
         <Servers servers={servers} />
       </Flex>
       {traceEnabled === false && (
@@ -197,17 +231,18 @@ export default function Console() {
           <AlertIcon />Tracing is off, so the map and event log stay empty. Set TRACE_ENABLED=true and restart the servers.
         </Alert>
       )}
-      <Grid flex={1} minH={0} templateColumns={{ base: '1fr 1fr', lg: '270px minmax(0, 1fr) 270px', xl: '320px minmax(0, 1fr) 320px' }}
-        templateRows={{ lg: 'minmax(0, 1fr)' }} templateAreas={{ base: '"alice bob" "main main"', lg: '"alice main bob"' }}>
-        <Box gridArea="alice" minH={0} minW={0} h={{ base: '420px', lg: 'auto' }} borderRight="1px solid" borderColor="line">{panel('alice')}</Box>
-        <Box gridArea="bob" minH={0} minW={0} h={{ base: '420px', lg: 'auto' }} borderLeft={{ lg: '1px solid' }}
-          borderColor={{ lg: 'line' }}>{panel('bob')}</Box>
-        <Flex gridArea="main" direction="column" minH={0} minW={0} borderTop={{ base: '1px solid', lg: 0 }} borderColor={{ base: 'line', lg: 'line' }}>
-          <Box px={{ base: 4, xl: 0 }} pt={4} flexShrink={0}>
+      <Grid flex={1} minH={0} templateColumns={{ base: '1fr 1fr', lg: '280px minmax(0, 1fr) 280px', xl: '320px minmax(0, 1fr) 320px' }}
+        templateRows={{ lg: 'minmax(0, 1fr)' }} templateAreas={{ base: '"main main" "left right"', lg: '"left main right"' }}>
+        <Box gridArea="left" minH={0} minW={0} h={{ base: '460px', lg: 'auto' }} borderRight="1px solid" borderColor="line">{panel(IDS[0])}</Box>
+        <Box gridArea="right" minH={0} minW={0} h={{ base: '460px', lg: 'auto' }} borderLeft={{ lg: '1px solid' }}
+          borderColor={{ lg: 'line' }}>{panel(IDS[1])}</Box>
+        <Flex gridArea="main" direction="column" minH={0} minW={0} overflowY={{ lg: 'auto' }}>
+          <Stats traces={state.traces} users={state.users} />
+          <Box px={{ base: 2, xl: 6 }} pt={5} flexShrink={0}>
             <SystemMap uid={selected} route={route} users={state.users} people={people} />
           </Box>
-          <Box px={5} pt={2} pb={4} flexShrink={0}><MessageDetail route={route} /></Box>
-          <Tabs variant="unstyled" display="flex" flexDirection="column" flex={1} minH={{ base: '360px', lg: 0 }} bg="surface"
+          <Box px={5} pt={3} pb={5} flexShrink={0}><MessageDetail route={route} /></Box>
+          <Tabs variant="unstyled" display="flex" flexDirection="column" flex={1} minH="300px" h={{ base: '380px', lg: 'auto' }} bg="surface"
             borderTop="1px solid" borderColor="line">
             <TabList px={5} gap={6} borderBottom="1px solid" borderColor="line">
               {['Events', 'Checks', 'Burst', 'Kyber'].map(label => (
@@ -219,15 +254,15 @@ export default function Console() {
             </TabList>
             <TabPanels flex={1} minH={0} display="flex" flexDirection="column">
               <TabPanel p={0} flex={1} minH={0} display="flex" flexDirection="column" sx={{ '&[hidden]': { display: 'none' } }}>
-                <EventLog traces={state.traces} selected={selected} onSelect={setSelected} onClear={() => dispatch({ type: 'clear' })} />
+                <EventLog traces={state.traces} selected={selected} onSelect={select} onClear={() => dispatch({ type: 'clear' })} />
               </TabPanel>
               <TabPanel px={5} py={4} overflowY="auto"><Checks /></TabPanel>
               <TabPanel px={5} py={4} overflowY="auto">
                 <Burst
                   ready={IDS.every(id => state.users[id].status === 'online')}
-                  send={text => send('alice', { text }, { select: false })}
+                  send={text => send(IDS[0], { text }, { select: false })}
                   listen={listener => {
-                    const wrapped = (id, message) => id === 'bob' && listener(message);
+                    const wrapped = (id, message) => id === IDS[1] && listener(message);
                     listeners.current.add(wrapped);
                     return () => listeners.current.delete(wrapped);
                   }}

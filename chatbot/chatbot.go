@@ -17,8 +17,9 @@ import (
 
 const (
 	Username = "ChatBot"
+	Name     = "Jarvis"
 
-	Greeting = `Hello! I'm StreamX's AI assistant. I can:
+	Greeting = `Hello! I'm Jarvis, StreamX's AI assistant. I can:
 
 - Get real-time weather for any city
 - Share the latest headlines for a country

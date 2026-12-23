@@ -153,7 +153,7 @@ func (s *Server) handleChat(c *client, msg inbound) error {
 		return errors.New("messages to users must be end-to-end encrypted")
 	}
 	if toBot && c.botBusy.Load() {
-		return errors.New("ChatBot is still answering your last message")
+		return errors.New(chatbot.Name + " is still answering your last message")
 	}
 	exists, err := database.UserExists(chat.To)
 	if err != nil {

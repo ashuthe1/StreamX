@@ -6,6 +6,7 @@ import {
 import { DownloadIcon, MoonIcon, SunIcon } from '@chakra-ui/icons';
 import { FaCheck, FaKey } from 'react-icons/fa';
 import Brand from '../components/Brand';
+import Lattice from '../components/Lattice';
 import UserAvatar from '../components/UserAvatar';
 import { signedIn } from '../lib/prefs';
 import { BOT } from '../lib/session';
@@ -42,20 +43,27 @@ function useSealed(text) {
 }
 
 function Demo() {
-  const [text, setText] = useState('See you at 7?');
+  const [text, setText] = useState('Yes, see you at 7!');
   const { sealed, failed } = useSealed(text);
   return (
     <Box bg="surface" border="1px solid" borderColor="line" borderRadius="3xl" overflow="hidden" boxShadow="xl">
       <Stack p={{ base: 5, md: 7 }} spacing={4}>
-        <Text as="label" htmlFor="demo" fontWeight={600}>Type something</Text>
-        <Input id="demo" size="lg" value={text} maxLength={120} autoComplete="off" onChange={e => setText(e.target.value)} />
-        <Box alignSelf="flex-end" bg="bubble" color="white" px={4} py={2.5} maxW="90%" borderRadius="2xl"
+        <HStack spacing={3}>
+          <UserAvatar name="Misa" online />
+          <Box>
+            <Text fontWeight={700}>Misa</Text>
+            <Text fontSize="sm" color="muted">Online</Text>
+          </Box>
+        </HStack>
+        <Bubble>Are we still on tonight?</Bubble>
+        <Box alignSelf="flex-end" bg="bubble" color="white" px={4} py={2.5} maxW="85%" borderRadius="2xl"
           borderBottomRightRadius="md" overflowWrap="anywhere" minH="44px">
           {text || ' '}
         </Box>
+        <Input id="demo" aria-label="Reply to Misa as Ashutosh" placeholder="Reply to Misa" size="lg" value={text} maxLength={120} autoComplete="off" onChange={e => setText(e.target.value)} />
       </Stack>
       <Box p={{ base: 5, md: 7 }} bg="tint" borderTop="1px solid" borderColor="line">
-        <Text fontWeight={600} mb={3}>What our server gets</Text>
+        <Text fontWeight={600} mb={3}>What our server gets from Ashutosh</Text>
         <Text fontFamily="mono" fontSize="sm" color="accent" wordBreak="break-all" minH="84px" noOfLines={4} aria-live="off">
           {failed ? 'Encryption needs a secure page. Open this site over HTTPS.' : sealed ? sealed.encrypted_message + sealed.encapsulated_key : 'Making a key pair…'}
         </Text>
@@ -91,8 +99,10 @@ export default function Landing() {
   const { colorMode, toggleColorMode } = useColorMode();
   const known = signedIn.get();
   return (
-    <Box minH="100dvh">
-      <Container maxW="6xl" px={{ base: 5, md: 8 }}>
+    <Box minH="100dvh" position="relative" overflow="hidden">
+      <Lattice position="absolute" top={0} left={0} w="full" h={{ base: '620px', md: '860px' }} opacity={0.7}
+        sx={{ maskImage: 'linear-gradient(#000 55%, transparent)' }} />
+      <Container maxW="6xl" px={{ base: 5, md: 8 }} position="relative">
         <Flex as="header" py={5} justify="space-between" align="center">
           <Brand />
           <HStack spacing={2}>
@@ -183,8 +193,8 @@ export default function Landing() {
               </HStack>
             ))}
           </Split>
-          <Split title="An assistant, when you want one"
-            text="ChatBot can check the weather, catch you up on the news or answer a question. It has to read what you ask, so that one chat isn't end-to-end encrypted.">
+          <Split title="Jarvis, when you want an assistant"
+            text="Jarvis can check the weather, catch you up on the news or answer a question. It has to read what you ask, so that one chat isn't end-to-end encrypted.">
             <Stack spacing={3}>
               <Bubble mine>Do I need an umbrella in London?</Bubble>
               <HStack align="flex-end" spacing={3}>

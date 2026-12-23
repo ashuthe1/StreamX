@@ -52,14 +52,14 @@ async function historyWith(user, peer, count) {
 
 export const CHECKS = [
   ['Wrong passwords and missing sessions are refused', async ctx => {
-    const user = await online(ctx, 'auth');
+    const user = await online(ctx, 'lara');
     const guest = createApi(null);
     assert((await status(guest.post('/login', { username: user.username, password: 'nope-nope' }))) === 401, 'Wrong password was accepted');
     assert((await status(guest.get('/contacts'))) === 401, 'Contacts were readable without a session');
     return 'Both returned 401';
   }],
   ['A message arrives and decrypts', async ctx => {
-    const [a, b] = await Promise.all([online(ctx, 'sender'), online(ctx, 'receiver')]);
+    const [a, b] = await Promise.all([online(ctx, 'ashutosh'), online(ctx, 'misa')]);
     const started = performance.now();
     const { message, sent } = a.session.send(b.username, { text: 'hello ✓' });
     await sent;
@@ -68,17 +68,17 @@ export const CHECKS = [
     assert(!got.raw.message, 'Plaintext reached the server');
     return `${a.server} to ${b.server} in ${Math.round(performance.now() - started)} ms`;
   }],
-  ['A third user cannot read the chat', async ctx => {
-    const [a, b, eve] = await Promise.all([online(ctx, 'a'), online(ctx, 'b'), online(ctx, 'eve')]);
+  ['Lara cannot read what Ashutosh sends Misa', async ctx => {
+    const [a, b, lara] = await Promise.all([online(ctx, 'ashutosh'), online(ctx, 'misa'), online(ctx, 'lara')]);
     const { message, sent } = a.session.send(b.username, { text: 'private' });
     await sent;
     const got = await b.receive(m => m.uid === message.uid);
-    assert((await eve.session.open(got.raw)).locked, "Eve decrypted Bob's message");
-    assert((await eve.session.history(a.username)).length === 0, 'Eve could list the chat');
-    return "Eve's key fails and her history is empty";
+    assert((await lara.session.open(got.raw)).locked, "Lara decrypted Misa's message");
+    assert((await lara.session.history(a.username)).length === 0, 'Lara could list the chat');
+    return "Lara's key fails and her history is empty";
   }],
   ['Offline users catch up from history', async ctx => {
-    const [a, b] = await Promise.all([online(ctx, 'a'), online(ctx, 'away')]);
+    const [a, b] = await Promise.all([online(ctx, 'ashutosh'), online(ctx, 'misa')]);
     b.session.socket.close();
     b.session.stop();
     const texts = ['one', 'two', 'three'];
@@ -90,7 +90,7 @@ export const CHECKS = [
     return '3 messages, in order, readable by both sides';
   }],
   ['Rapid messages keep their order', async ctx => {
-    const [a, b] = await Promise.all([online(ctx, 'a'), online(ctx, 'b')]);
+    const [a, b] = await Promise.all([online(ctx, 'ashutosh'), online(ctx, 'misa')]);
     const texts = Array.from({ length: 20 }, (_, i) => `#${i + 1}`);
     await Promise.all(texts.map(text => a.session.send(b.username, { text }).sent));
     const read = (await historyWith(b, a.username, texts.length)).map(m => m.text);
@@ -98,7 +98,7 @@ export const CHECKS = [
     return '20 sent at once, stored in order';
   }],
   ['Files survive the round trip', async ctx => {
-    const [a, b] = await Promise.all([online(ctx, 'a'), online(ctx, 'b')]);
+    const [a, b] = await Promise.all([online(ctx, 'ashutosh'), online(ctx, 'misa')]);
     const bytes = crypto.getRandomValues(new Uint8Array(50000));
     const file = await a.session.uploadFile(new File([bytes], 'photo.bin'));
     const { message, sent } = a.session.send(b.username, { file });
@@ -110,8 +110,8 @@ export const CHECKS = [
     assert(opened.length === bytes.length && opened.every((x, i) => x === bytes[i]), 'Contents changed');
     return '50 KB, identical after decryption';
   }],
-  ['ChatBot replies reach the sender', async ctx => {
-    const a = await online(ctx, 'asker');
+  ['Jarvis replies to the sender', async ctx => {
+    const a = await online(ctx, 'ashutosh');
     await a.session.send(BOT, { text: 'Say hello' }).sent;
     const reply = await a.receive(m => m.from === BOT, 25000);
     return `“${reply.text.slice(0, 80)}”`;

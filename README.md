@@ -33,7 +33,7 @@ Postgres data lives in `~/data/postgresdata`. Set `POSTGRES_DATA` to move it.
 
 ## Live console
 
-`/console` signs up two throwaway users and shows each message moving through the system: which
+`/console` signs up two throwaway users, Ashutosh and Misa, plays a short chat between them and shows each message moving through the system: which
 server took it, its Kafka partition and offset, who delivered it, and when it was stored. The Checks
 tab runs the main flows against the live servers, Burst measures delivery times and Kyber benchmarks the
 encryption in your browser.
@@ -48,7 +48,7 @@ It needs `TRACE_ENABLED=true`. Traces include who is talking to whom, so product
 4. A consumer saves it to Postgres. Events that keep failing go to `dead_letter_topic`.
 
 Private keys never leave the browser, so export a backup from Settings before switching devices.
-ChatBot conversations are the exception to encryption, since the bot has to read them.
+Conversations with Jarvis, the assistant, are the exception to encryption, since the bot has to read them.
 
 ## Tests
 

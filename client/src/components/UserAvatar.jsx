@@ -3,7 +3,7 @@ import { Box, Center } from '@chakra-ui/react';
 import { FaRobot } from 'react-icons/fa';
 import { BOT } from '../lib/session';
 
-const TONES = ['#e8a87c', '#7fb8e6', '#d58fb6', '#a3c76d', '#e6c765', '#8fa3e8', '#6cc5bb'];
+const TONES = ['#7cc4ff', '#a99bff', '#ff9ec7', '#6fe3d4', '#ffc27a', '#8fa8ff', '#e59bff'];
 
 function tone(name) {
   let hash = 0;
@@ -18,8 +18,8 @@ export default function UserAvatar({ name, online, size = 10, ring = 'surface' }
       <Center
         boxSize={size}
         borderRadius="full"
-        bg={isBot ? 'brand.700' : tone(name)}
-        color={isBot ? 'brand.100' : '#0d1011'}
+        bg={isBot ? 'brand.600' : tone(name)}
+        color={isBot ? 'white' : '#06080f'}
         fontWeight={700}
         fontSize="sm"
       >

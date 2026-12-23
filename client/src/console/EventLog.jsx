@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, Button, Checkbox, Flex, Grid, Text } from '@chakra-ui/react';
+import { displayName } from '../lib/session';
+import { nameOf } from './demo';
 
 const clock = at => new Date(at).toTimeString().slice(0, 8) + `.${String(at % 1000).padStart(3, '0')}`;
-const short = name => (name || '').replace(/-[0-9a-f]{6}$/, '');
+const short = name => nameOf(displayName(name.replace(/-[0-9a-f]{6}$/, '')));
 
 export default function EventLog({ traces, selected, onSelect, onClear }) {
   const [only, setOnly] = useState(false);
@@ -27,7 +29,7 @@ export default function EventLog({ traces, selected, onSelect, onClear }) {
         }}>
         {shown.map((t, i) => (
           <Grid as="button" key={`${t.uid}-${t.stage}-${t.at}-${i}`} onClick={() => onSelect(t.uid)} w="full" minW="560px"
-            textAlign="left" templateColumns="92px 56px 72px 130px minmax(180px, 1fr)" columnGap={3} px={2} py={1} borderRadius="md"
+            textAlign="left" templateColumns="92px 60px 76px 150px minmax(180px, 1fr)" columnGap={3} px={2} py={1} borderRadius="md"
             bg={t.uid === selected ? 'tint' : 'transparent'} _hover={{ bg: t.uid === selected ? 'tint' : 'raised' }}>
             <Text color="muted">{clock(t.at)}</Text>
             <Text>{t.server}</Text>

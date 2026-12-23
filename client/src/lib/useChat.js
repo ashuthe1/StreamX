@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
 import { notify, readMarks } from './prefs';
-import { ChatSession } from './session';
+import { ChatSession, displayName } from './session';
 
 const byTime = (a, b) => a.timestamp - b.timestamp;
 
@@ -66,7 +66,7 @@ export function useChat(username, peer, { onSignedOut, onOpen }) {
           return;
         }
         setUnread(all => ({ ...all, [other]: (all[other] || 0) + 1 }));
-        notify(other, () => latest.current.onOpen(other));
+        notify(displayName(other), () => latest.current.onOpen(other));
       },
       presence(change) {
         if (change.username === username) return;

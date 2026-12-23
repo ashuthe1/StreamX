@@ -3,6 +3,7 @@ import { Box, HStack, IconButton, Textarea, Tooltip } from '@chakra-ui/react';
 import { AttachmentIcon } from '@chakra-ui/icons';
 import { FaArrowUp } from 'react-icons/fa';
 import { readPrefs } from '../lib/prefs';
+import { displayName } from '../lib/session';
 
 const drafts = {};
 
@@ -58,8 +59,8 @@ export default function Composer({ peer, disabled, allowFiles, uploading, onText
           px={2}
           resize="none"
           autoFocus
-          aria-label={`Message ${peer}`}
-          placeholder={`Message ${peer}`}
+          aria-label={`Message ${displayName(peer)}`}
+          placeholder={`Message ${displayName(peer)}`}
           _placeholder={{ color: 'muted' }}
           value={text}
           onChange={e => setText(e.target.value)}
