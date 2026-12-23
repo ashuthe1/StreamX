@@ -1,0 +1,38 @@
+x-backend-env: &backend-env
+  ALLOWED_ORIGINS: https://${CHAT_DOMAIN:?set CHAT_DOMAIN in .env}
+  COOKIE_SECURE: "true"
+  TRACE_ENABLED: "false"
+
+services:
+  app-asia:
+    environment:
+      <<: *backend-env
+
+  app-europe:
+    environment:
+      <<: *backend-env
+
+  kafka:
+    ports: !reset []
+
+  frontend:
+    ports: !reset []
+    build:
+      args:
+        REACT_APP_API_URL: https://${API_DOMAIN:?set API_DOMAIN in .env}/api
+        REACT_APP_WS_URL: wss://${WS_DOMAIN:?set WS_DOMAIN in .env}
+
+  caddy:
+    ports: !override
+      - "80:80"
+      - "443:443"
+    environment:
+      CHAT_DOMAIN: ${CHAT_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      WS_DOMAIN: ${WS_DOMAIN}
+    volumes: !override
+      - ./Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+volumes:
+  caddy-data:

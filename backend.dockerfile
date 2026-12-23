@@ -1,15 +1,18 @@
-FROM golang:1.22-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
 
 COPY go.mod go.sum ./
-
-COPY .aws /root/.aws
-
 RUN go mod download
 
 COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o streamx .
 
-RUN go build -o main .
+FROM alpine:3.20
 
-CMD ["./main"]
+RUN apk add --no-cache ca-certificates tzdata
+WORKDIR /app
+COPY --from=builder /app/streamx .
+
+EXPOSE 3000 3001
+CMD ["./streamx"]

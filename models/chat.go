@@ -2,20 +2,31 @@ package models
 
 type Chat struct {
 	Id               uint   `json:"id"`
-	From             string `json:"from"`
-	To               string `json:"to"`
-	Msg              string `json:"message,omitempty"`           // Plain text message (if available)
-	EncryptedMessage []byte `json:"encrypted_message,omitempty"` // Ciphertext bytes (automatically Base64-encoded in JSON)
-	EncapsulatedKey  []byte `json:"encapsulated_key,omitempty"`  // Encapsulated key bytes
-	IV               []byte `json:"iv,omitempty"`                // Initialization vector for AES-GCM
-	FileURL          string `json:"file_url,omitempty"`
-	FileName         string `json:"file_name,omitempty"`
-	FileSize         int64  `json:"file_size,omitempty"`
-	FileType         string `json:"file_type,omitempty"`
+	Uid              string `json:"uid" gorm:"uniqueIndex"`
+	From             string `json:"from" gorm:"index:idx_chats_pair"`
+	To               string `json:"to" gorm:"index:idx_chats_pair"`
+	Msg              string `json:"message,omitempty"`
+	EncryptedMessage []byte `json:"encrypted_message,omitempty"`
+	EncapsulatedKey  []byte `json:"encapsulated_key,omitempty"`
+	IV               []byte `json:"iv,omitempty"`
 	Timestamp        int64  `json:"timestamp,omitempty"`
 }
 
-type ContactList struct {
-	Username     string `json:"username"`
-	LastActivity int64  `json:"last_activity"`
+// MyMessage is the sender's own copy of a chat, encrypted with the sender's
+// public key because the recipient's copy is unreadable to them.
+type MyMessage struct {
+	Id               uint   `json:"id"`
+	Uid              string `json:"uid" gorm:"uniqueIndex"`
+	From             string `json:"from" gorm:"index:idx_my_messages_pair"`
+	To               string `json:"to" gorm:"index:idx_my_messages_pair"`
+	Msg              string `json:"message,omitempty"`
+	EncryptedMessage []byte `json:"encrypted_message,omitempty"`
+	EncapsulatedKey  []byte `json:"encapsulated_key,omitempty"`
+	IV               []byte `json:"iv,omitempty"`
+	Timestamp        int64  `json:"timestamp,omitempty"`
+}
+
+type ChatEvent struct {
+	Chat     *Chat      `json:"chat"`
+	SelfCopy *MyMessage `json:"self_copy,omitempty"`
 }

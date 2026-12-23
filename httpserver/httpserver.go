@@ -1,59 +1,46 @@
 package httpserver
 
 import (
-	"log"
-	"os"
+	"strings"
 
+	"github.com/ashuthe1/streamx/auth"
 	"github.com/ashuthe1/streamx/chatbot"
+	"github.com/ashuthe1/streamx/config"
 	"github.com/ashuthe1/streamx/handler"
-	"github.com/ashuthe1/streamx/middleware"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
+	"github.com/gofiber/fiber/v2/middleware/recover"
 )
 
-func setupRoutes(app *fiber.App) {
-	// Health check endpoint
-	app.Get("/api/health", func(c *fiber.Ctx) error {
-		return c.Status(fiber.StatusOK).JSON(fiber.Map{
-			"status":        "ok",
-			"server_region": os.Getenv("SERVER_NAME"),
-		})
+func New(cfg config.Config, h *handler.Handler, bot *chatbot.Bot) *fiber.App {
+	app := fiber.New(fiber.Config{
+		ErrorHandler:          handler.ErrorHandler,
+		BodyLimit:             handler.MaxUploadSize + 1<<20,
+		DisableStartupMessage: true,
 	})
-
-	public := app.Group("/api")
-	public.Post("/register", handler.SignupHandler)
-	public.Post("/login", handler.LoginHandler)
-	public.Post("/logout", handler.LogoutHandler)
-	public.Post("/verify-contact", handler.VerifyContactHandler)
-	// public.Post("/wv", handler.GetQueryDataFromWeaviate)
-	public.Post("/hook", chatbot.WebhookHandler)
-	// public.Post("/chatbot", chatbot.ChatbotHandler)
-
-	protected := app.Group("/api", middleware.IsAuthenticate)
-	protected.Get("/chat-history", handler.ChatHistoryHandler)
-	protected.Get("/contact-list", handler.ContactHandler)
-	protected.Get("/activities", handler.ActivityHandler)
-	protected.Post("upload", handler.FileUploadHandler)
-
-	// Public key endpoints
-	protected.Post("/register-public-key", handler.RegisterPublicKeyHandler)
-	protected.Get("/public-key", handler.GetPublicKeyHandler)
-
-	protected.Get("/my-chat-history", handler.GetAllChatSentByMeWithMyKeyEncryptionHandler)
-	protected.Post("/store-my-messages", handler.StoreMyMessagesHandler)
-}
-
-func StartHttpServer() {
-	app := fiber.New()
-
+	app.Use(recover.New())
 	app.Use(cors.New(cors.Config{
-		AllowOrigins:     "http://frontend:4000, http://localhost:4000, http://host.docker.internal:4000, http://34.93.176.4:4000, https://chat.gautamashutosh.com, https://ws.gautamashutosh.com, https://chatx.gautamashutosh.com, https://wsx.gautamashutosh.com ",
+		AllowOrigins:     strings.Join(cfg.AllowedOrigins, ","),
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization",
 		AllowCredentials: true,
 	}))
 
-	port := "3000"
-	setupRoutes(app)
-	log.Println("Starting HTTP Server on port", port)
-	app.Listen(":" + port)
+	api := app.Group("/api")
+	api.Get("/health", h.Health)
+	api.Post("/register", h.Register)
+	api.Post("/login", h.Login)
+	api.Post("/logout", h.Logout)
+	api.Post("/hook", bot.Webhook)
+
+	private := api.Group("", auth.Middleware)
+	private.Get("/me", h.Me)
+	private.Get("/ws-token", h.SocketToken)
+	private.Get("/contacts", h.Contacts)
+	private.Get("/history", h.History)
+	private.Get("/activities", h.Activities)
+	private.Get("/public-key", h.GetPublicKey)
+	private.Put("/public-key", h.SetPublicKey)
+	private.Post("/files", h.Upload)
+	private.Get("/files/:id", h.Download)
+	return app
 }

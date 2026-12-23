@@ -1,78 +1,34 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-
-import {
-  Container,
-  Flex,
-  Textarea,
-  Box,
-
-  ChakraProvider,
-} from '@chakra-ui/react';
-
-
+import React, { lazy, Suspense } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Center, ChakraProvider, Spinner } from '@chakra-ui/react';
 import theme from './theme';
-import { ColorModeSwitcher } from './ColorModeSwitcher';
+import Landing from './pages/Landing';
+import Auth from './pages/Auth';
 
-import Header from './Components/Header';
-import Landing from './Components/Landing';
-import Register from './Components/Register';
-import Login from './Components/Login';
-import Chat from './Components/Chat/Chat';
-import Footer from './Components/Footer';
+const Chat = lazy(() => import('./pages/Chat'));
+const Console = lazy(() => import('./console/Console'));
 
-// theme.styles.global['font-family'] = 'roboto';
-function MainLayout({ children }) {
-  return (
-    <>
-      {/* <Header /> */}
-      {children}
-    </>
-  );
-}
+const loading = (
+  <Center h="100dvh">
+    <Spinner color="accent" />
+  </Center>
+);
 
-function App() {
+export default function App() {
   return (
     <ChakraProvider theme={theme}>
-      <Flex direction="column" minH="100vh">
-        <Box textAlign="right">
-          {/* <ColorModeSwitcher justifySelf="flex-end" /> */}
-        </Box>
-        <Box textAlign="center" fontSize="xl" flex="1">
-          <BrowserRouter>
-            <Routes>
-              <Route path="/" element={<Landing />} />
-              <Route
-                path="/register"
-                element={
-                  <MainLayout>
-                    <Register />
-                  </MainLayout>
-                }
-              />
-              <Route
-                path="/login"
-                element={
-                  <MainLayout>
-                    <Login />
-                  </MainLayout>
-                }
-              />
-              <Route
-                path="/chat"
-                element={
-                  <MainLayout>
-                    <Chat />
-                  </MainLayout>
-                }
-              />
-            </Routes>
-          </BrowserRouter>
-        </Box>
-        <Footer />
-      </Flex>
+      <BrowserRouter>
+        <Suspense fallback={loading}>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/login" element={<Auth key="login" mode="login" />} />
+            <Route path="/register" element={<Auth key="register" mode="register" />} />
+            <Route path="/chat" element={<Chat />} />
+            <Route path="/console" element={<Console />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
     </ChakraProvider>
   );
 }
-
-export default App;

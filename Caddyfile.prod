@@ -1,0 +1,24 @@
+(backends) {
+	lb_policy round_robin
+	lb_try_duration 3s
+	health_uri /api/health
+	health_interval 5s
+	health_timeout 3s
+	fail_duration 10s
+}
+
+{$CHAT_DOMAIN} {
+	reverse_proxy frontend:4000
+}
+
+{$API_DOMAIN} {
+	reverse_proxy app-asia:3000 app-europe:3000 {
+		import backends
+	}
+}
+
+{$WS_DOMAIN} {
+	reverse_proxy app-asia:3001 app-europe:3001 {
+		import backends
+	}
+}

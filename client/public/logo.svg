@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1c2f2a"/><stop offset="1" stop-color="#0b1312"/>
+    </linearGradient>
+    <linearGradient id="under" x1="13" y1="17" x2="51" y2="47" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1f8a60"/><stop offset="1" stop-color="#2fc7b5"/>
+    </linearGradient>
+    <linearGradient id="over" x1="13" y1="47" x2="51" y2="17" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#41cb8f"/><stop offset="1" stop-color="#c9f98a"/>
+    </linearGradient>
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <path fill="#fff" d="M0 0h64v64H0z"/>
+      <path d="M14 47c17 0 19-30 36-30" stroke="#000" stroke-width="15"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#tile)"/>
+  <g stroke-width="9.5" stroke-linecap="round">
+    <path d="M14 17c17 0 19 30 36 30" stroke="url(#under)" mask="url(#gap)"/>
+    <path d="M14 47c17 0 19-30 36-30" stroke="url(#over)"/>
+  </g>
+</svg>

@@ -1,26 +1,24 @@
 package models
 
-import (
-	"log"
-
-	"golang.org/x/crypto/bcrypt"
-)
+import "golang.org/x/crypto/bcrypt"
 
 type User struct {
-	Id             uint   `json:"id"`
-	Username       string `json:"username" validate:"required,min=2,max=100"`
-	Password       string `json:"password" validate:"required,min=2"`
+	Id             uint   `json:"-"`
+	Username       string `json:"username" gorm:"uniqueIndex"`
 	LastActivity   int64  `json:"last_activity"`
-	HashedPassword []byte
-	PublicKey      []byte `json:"public_key"`
+	HashedPassword []byte `json:"-"`
+	PublicKey      []byte `json:"-"`
 }
 
-func (user *User) SetPassword(password string) {
-	hashedPassword, _ := bcrypt.GenerateFromPassword([]byte(password), 14)
-	log.Println("Password is hashed and set in user field")
-	user.HashedPassword = hashedPassword
+func (u *User) SetPassword(password string) error {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	u.HashedPassword = hash
+	return nil
 }
 
-func (user *User) ComparePassword(password string) error {
-	return bcrypt.CompareHashAndPassword(user.HashedPassword, []byte(password))
+func (u *User) ComparePassword(password string) error {
+	return bcrypt.CompareHashAndPassword(u.HashedPassword, []byte(password))
 }

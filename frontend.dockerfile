@@ -1,25 +1,21 @@
-FROM node:alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-COPY ./client/package.json ./client/package-lock.json ./
+COPY client/package.json client/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
-RUN npm install
-
-COPY ./client .
-
+COPY client .
+ARG REACT_APP_API_URL=http://localhost:3000/api
+ARG REACT_APP_WS_URL=ws://localhost:3001
 RUN npm run build
 
-FROM node:alpine
+FROM node:22-alpine
 
 WORKDIR /app
 
-# Copy the built frontend from the previous stage
-COPY --from=builder /app/build /app/build
-
-RUN npm install -g serve
+RUN npm install -g serve@14
+COPY --from=builder /app/build build
 
 EXPOSE 4000
-
-# Run serve to serve the built frontend
 CMD ["serve", "-s", "build", "-l", "4000"]

@@ -1,0 +1,12 @@
+.git
+.env
+.aws
+dialogflow_cred.json
+**/.DS_Store
+**/node_modules
+client/build
+uploads
+tests
+*.md
+*.png
+!client/public/*.png

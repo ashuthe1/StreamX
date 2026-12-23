@@ -2,34 +2,32 @@ package chatbot
 
 import (
 	"context"
-	"log"
-	"net/http"
+	"errors"
 	"time"
 
 	"github.com/google/generative-ai-go/genai"
 )
 
-func getResponseFromGemini(prompt string) (interface{}, int, error) {
-	log.Println("The prompt text received :", prompt)
-
-	prompt += ".Answer in less than 20 words"
-
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+func (b *Bot) askGemini(ctx context.Context, prompt string) (string, error) {
+	if b.gemini == nil {
+		return "", errNotConfigured
+	}
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 
-	resp, err := GenModel.GenerateContent(ctx, genai.Text(prompt))
+	res, err := b.gemini.GenerateContent(ctx, genai.Text(prompt+"\nAnswer in less than 30 words."))
 	if err != nil {
-		return "", http.StatusInternalServerError, err
+		return "", err
 	}
-
-	log.Println("The response recived is : ", resp)
-	var queryResponse interface{}
-
-	if len(resp.Candidates) > 0 && len(resp.Candidates[0].Content.Parts) > 0 {
-		queryResponse := resp.Candidates[0].Content.Parts[0]
-		return queryResponse, http.StatusOK, nil
+	for _, candidate := range res.Candidates {
+		if candidate.Content == nil {
+			continue
+		}
+		for _, part := range candidate.Content.Parts {
+			if text, ok := part.(genai.Text); ok && text != "" {
+				return string(text), nil
+			}
+		}
 	}
-
-	return queryResponse, http.StatusOK, nil
-
+	return "", errors.New("empty response")
 }

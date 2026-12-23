@@ -1,21 +1,20 @@
-# API reverse proxy (round robin between Asia and Europe backends)
-:3000 {
-    handle /api/* {
-        reverse_proxy {
-            to http://app-asia:3000 http://app-europe:3000
-            lb_policy round_robin
-            health_uri /api/health
-        }
-    }
+(backends) {
+	lb_policy round_robin
+	lb_try_duration 3s
+	health_uri /api/health
+	health_interval 5s
+	health_timeout 3s
+	fail_duration 10s
 }
 
-# WebSocket reverse proxy (round robin)
+:3000 {
+	reverse_proxy app-asia:3000 app-europe:3000 {
+		import backends
+	}
+}
+
 :3001 {
-    handle /* {
-        reverse_proxy {
-            to http://app-asia:3001 http://app-europe:3001
-            lb_policy round_robin
-            health_uri /api/health
-        }
-    }
+	reverse_proxy app-asia:3001 app-europe:3001 {
+		import backends
+	}
 }
