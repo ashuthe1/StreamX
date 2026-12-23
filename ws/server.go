@@ -330,10 +330,6 @@ func (s *Server) left(c *client) {
 
 func (s *Server) announce(username string, online bool) {
 	now := time.Now().Unix()
-	action := "offline"
-	if online {
-		action = "online"
-	}
 	if err := s.bus.Publish(events.TypePresence, "", fiber.Map{
 		"username": username, "online": online, "last_activity": now,
 	}); err != nil {
@@ -341,12 +337,6 @@ func (s *Server) announce(username string, online bool) {
 	}
 	if err := database.TouchUser(username, now); err != nil {
 		log.Printf("touch user: %v", err)
-	}
-	if _, _, err := s.producer.Send(kafka.ActivityTopic, username, models.ActivityEvent{
-		Type: "activity", Username: username, Action: action, Timestamp: now,
-		Details: fmt.Sprintf("%s is %s via %s", username, action, s.cfg.ServerName),
-	}); err != nil {
-		log.Printf("produce activity: %v", err)
 	}
 }
 

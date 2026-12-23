@@ -14,7 +14,6 @@ const channel = "streamx_events"
 const (
 	TypeChat     = "chat"
 	TypeSelfCopy = "self_copy"
-	TypeActivity = "activity"
 	TypePresence = "presence"
 	TypeTrace    = "trace"
 )

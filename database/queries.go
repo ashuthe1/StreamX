@@ -1,6 +1,7 @@
 package database
 
 import (
+	"database/sql"
 	"errors"
 	"sort"
 
@@ -42,6 +43,11 @@ func SetPublicKey(username string, key []byte) error {
 	return db.Model(&models.User{}).Where("username = ?", username).Update("public_key", key).Error
 }
 
+func SetPassword(user *models.User) error {
+	return db.Model(&models.User{}).Where("username = ?", user.Username).
+		Update("hashed_password", user.HashedPassword).Error
+}
+
 func TouchUser(username string, at int64) error {
 	return db.Model(&models.User{}).Where("username = ?", username).Update("last_activity", at).Error
 }
@@ -80,10 +86,28 @@ func Conversation(me, peer string) ([]models.Chat, error) {
 	return chats, nil
 }
 
-func SaveActivity(activity *models.ActivityEvent) error { return db.Create(activity).Error }
-
-func RecentActivities(limit int) ([]models.ActivityEvent, error) {
-	activities := []models.ActivityEvent{}
-	err := db.Order("timestamp desc, id desc").Limit(limit).Find(&activities).Error
-	return activities, err
+// LastMessages returns the newest message `me` can read in each of their
+// conversations, keyed by the other person.
+func LastMessages(me string) (map[string]*models.Chat, error) {
+	var rows []struct {
+		Peer string
+		models.Chat
+	}
+	err := db.Raw(`
+		SELECT DISTINCT ON (peer) * FROM (
+			SELECT "from" AS peer, id, uid, "from", "to", msg, encrypted_message, encapsulated_key, iv, timestamp
+			FROM chats WHERE "to" = @me
+			UNION ALL
+			SELECT "to", id, uid, "from", "to", msg, encrypted_message, encapsulated_key, iv, timestamp
+			FROM my_messages WHERE "from" = @me
+		) AS messages
+		ORDER BY peer, timestamp DESC, id DESC`, sql.Named("me", me)).Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	last := make(map[string]*models.Chat, len(rows))
+	for i := range rows {
+		last[rows[i].Peer] = &rows[i].Chat
+	}
+	return last, nil
 }

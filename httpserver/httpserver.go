@@ -34,10 +34,10 @@ func New(cfg config.Config, h *handler.Handler, bot *chatbot.Bot) *fiber.App {
 
 	private := api.Group("", auth.Middleware)
 	private.Get("/me", h.Me)
+	private.Put("/password", h.ChangePassword)
 	private.Get("/ws-token", h.SocketToken)
 	private.Get("/contacts", h.Contacts)
 	private.Get("/history", h.History)
-	private.Get("/activities", h.Activities)
 	private.Get("/public-key", h.GetPublicKey)
 	private.Put("/public-key", h.SetPublicKey)
 	private.Post("/files", h.Upload)

@@ -12,7 +12,6 @@ import (
 
 const (
 	ChatTopic       = "chat_topic"
-	ActivityTopic   = "activity_topic"
 	DeadLetterTopic = "dead_letter_topic"
 
 	partitions = 3
@@ -53,7 +52,7 @@ func createTopics(brokers []string) error {
 		return err
 	}
 	defer admin.Close()
-	for _, topic := range []string{ChatTopic, ActivityTopic, DeadLetterTopic} {
+	for _, topic := range []string{ChatTopic, DeadLetterTopic} {
 		err := admin.CreateTopic(topic, &sarama.TopicDetail{NumPartitions: partitions, ReplicationFactor: 1}, false)
 		if err != nil && !errors.Is(err, sarama.ErrTopicAlreadyExists) {
 			return err

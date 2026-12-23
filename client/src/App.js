@@ -5,7 +5,9 @@ import theme from './theme';
 import Landing from './pages/Landing';
 import Auth from './pages/Auth';
 
+const AppLayout = lazy(() => import('./pages/AppLayout'));
 const Chat = lazy(() => import('./pages/Chat'));
+const Settings = lazy(() => import('./pages/Settings'));
 const Console = lazy(() => import('./console/Console'));
 
 const loading = (
@@ -23,7 +25,10 @@ export default function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Auth key="login" mode="login" />} />
             <Route path="/register" element={<Auth key="register" mode="register" />} />
-            <Route path="/chat" element={<Chat />} />
+            <Route element={<AppLayout />}>
+              <Route path="/chat" element={<Chat />} />
+              <Route path="/settings" element={<Settings />} />
+            </Route>
             <Route path="/console" element={<Console />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

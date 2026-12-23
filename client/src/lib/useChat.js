@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
+import { notify, readMarks } from './prefs';
 import { ChatSession } from './session';
 
 const byTime = (a, b) => a.timestamp - b.timestamp;
@@ -10,30 +11,43 @@ function merge(existing = {}, incoming) {
   return next;
 }
 
-export function useChat(username, peer, onSignedOut) {
+export function useChat(username, peer, { onSignedOut, onOpen }) {
   const [session, setSession] = useState(null);
   const [status, setStatus] = useState('connecting');
-  const [contacts, setContacts] = useState([]);
-  const [activities, setActivities] = useState([]);
+  const [contacts, setContacts] = useState(null);
   const [conversations, setConversations] = useState({});
   const [unread, setUnread] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [keysReplaced, setKeysReplaced] = useState(false);
   const [connection, setConnection] = useState(0);
-  const peerRef = useRef(peer);
-  peerRef.current = peer;
+  const latest = useRef({});
+  latest.current = { peer, onOpen };
+  const marks = useMemo(() => (username ? readMarks(username) : null), [username]);
 
   const addMessages = useCallback((name, messages) => {
     setConversations(all => ({ ...all, [name]: merge(all[name], messages) }));
   }, []);
 
-  const loadContacts = useCallback(() => {
-    api.get('/contacts').then(res => setContacts(res.contacts), e => setError(e.message));
-  }, []);
+  const isOpen = name => name === latest.current.peer && !document.hidden;
 
   useEffect(() => {
     if (!username) return undefined;
+
+    const loadContacts = async () => {
+      const res = await api.get('/contacts');
+      const people = await Promise.all(res.contacts.map(async ({ last_message: last, ...contact }) => {
+        if (!last) return contact;
+        const message = await next.open(last);
+        const missed = message.from !== username && message.timestamp > marks.get(contact.username);
+        if (missed && !isOpen(contact.username)) {
+          setUnread(all => ({ ...all, [contact.username]: all[contact.username] || 1 }));
+        }
+        return { ...contact, last: message };
+      }));
+      setContacts(people);
+    };
+
     const handlers = {
       status: setStatus,
       error: setError,
@@ -41,20 +55,23 @@ export function useChat(username, peer, onSignedOut) {
       'keys-replaced': () => setKeysReplaced(true),
       ready() {
         setConnection(n => n + 1);
-        loadContacts();
-        api.get('/activities').then(res => setActivities(res.activities), () => {});
+        loadContacts().catch(e => setError(e.message));
       },
       message(message) {
         const other = message.from === username ? message.to : message.from;
         addMessages(other, [message]);
-        if (message.from !== username && (other !== peerRef.current || document.hidden)) {
-          setUnread(all => ({ ...all, [other]: (all[other] || 0) + 1 }));
+        if (message.from === username) return;
+        if (isOpen(other)) {
+          marks.set(other, message.timestamp);
+          return;
         }
+        setUnread(all => ({ ...all, [other]: (all[other] || 0) + 1 }));
+        notify(other, () => latest.current.onOpen(other));
       },
-      activity: activity => setActivities(list => [activity, ...list].slice(0, 50)),
       presence(change) {
         if (change.username === username) return;
         setContacts(list => {
+          if (!list) return list;
           if (!list.some(c => c.username === change.username)) return [...list, change];
           return list.map(c => (c.username === change.username ? { ...c, ...change } : c));
         });
@@ -68,7 +85,7 @@ export function useChat(username, peer, onSignedOut) {
     setSession(next);
     next.start().catch(e => (e.status === 401 ? onSignedOut() : setError(e.message)));
     return () => next.stop();
-  }, [username, onSignedOut, addMessages, loadContacts]);
+  }, [username, marks, onSignedOut, addMessages]);
 
   useEffect(() => {
     if (!peer || !connection) return undefined;
@@ -83,12 +100,27 @@ export function useChat(username, peer, onSignedOut) {
     };
   }, [session, peer, connection, addMessages]);
 
+  const messages = useMemo(
+    () => Object.values(conversations[peer] || {}).sort(byTime),
+    [conversations, peer]
+  );
+
   useEffect(() => {
-    const markRead = () => peer && !document.hidden && setUnread(all => ({ ...all, [peer]: 0 }));
+    const markRead = () => {
+      if (!peer || document.hidden) return;
+      setUnread(all => (all[peer] ? { ...all, [peer]: 0 } : all));
+      if (messages.length) marks.set(peer, messages[messages.length - 1].timestamp);
+    };
     markRead();
     document.addEventListener('visibilitychange', markRead);
     return () => document.removeEventListener('visibilitychange', markRead);
-  }, [peer]);
+  }, [peer, messages, marks]);
+
+  const people = useMemo(() => contacts && contacts.map(contact => {
+    const loaded = Object.values(conversations[contact.username] || {});
+    const last = [...loaded, contact.last].filter(Boolean).sort(byTime).pop();
+    return { ...contact, last };
+  }), [contacts, conversations]);
 
   const send = useCallback(
     async (to, payload) => {
@@ -115,14 +147,8 @@ export function useChat(username, peer, onSignedOut) {
     [send]
   );
 
-  const messages = useMemo(
-    () => Object.values(conversations[peer] || {}).sort(byTime),
-    [conversations, peer]
-  );
-
   return {
-    session, status, contacts, activities, messages, unread, loading, error, keysReplaced,
-    send, retry,
+    session, status, people, messages, unread, loading, error, keysReplaced, send, retry,
     clearError: () => setError(null),
     dismissKeysReplaced: () => setKeysReplaced(false),
     reloadHistory: () => {

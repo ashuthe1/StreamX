@@ -7,6 +7,7 @@ import {
 import { ViewIcon, ViewOffIcon } from '@chakra-ui/icons';
 import Brand from '../components/Brand';
 import { api } from '../lib/api';
+import { signedIn } from '../lib/prefs';
 
 const COPY = {
   login: {
@@ -42,6 +43,7 @@ export default function Auth({ mode }) {
     setBusy(true);
     try {
       await api.post(copy.endpoint, form);
+      signedIn.set(form.username);
       navigate('/chat', { replace: true });
     } catch (e) {
       setError(e.message[0].toUpperCase() + e.message.slice(1));
@@ -75,7 +77,7 @@ export default function Auth({ mode }) {
               <Input name="password" type={visible ? 'text' : 'password'} value={form.password} onChange={change}
                 autoComplete={isRegister ? 'new-password' : 'current-password'} minLength={isRegister ? 6 : undefined} />
               <InputRightElement>
-                <IconButton size="sm" variant="ghost" color="muted" _hover={{ bg: 'ink.600' }}
+                <IconButton size="sm" variant="icon"
                   aria-label={visible ? 'Hide password' : 'Show password'}
                   icon={visible ? <ViewOffIcon /> : <ViewIcon />} onClick={() => setVisible(!visible)} />
               </InputRightElement>

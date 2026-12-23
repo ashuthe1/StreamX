@@ -36,7 +36,7 @@ func (c *Consumer) Run(ctx context.Context, brokers []string) error {
 	defer group.Close()
 
 	for ctx.Err() == nil {
-		err := group.Consume(ctx, []string{ChatTopic, ActivityTopic}, c)
+		err := group.Consume(ctx, []string{ChatTopic}, c)
 		if errors.Is(err, sarama.ErrClosedConsumerGroup) {
 			return err
 		}
@@ -86,34 +86,20 @@ func (c *Consumer) process(ctx context.Context, msg *sarama.ConsumerMessage) err
 }
 
 func (c *Consumer) handle(msg *sarama.ConsumerMessage) error {
-	switch msg.Topic {
-	case ChatTopic:
-		var event models.ChatEvent
-		if err := json.Unmarshal(msg.Value, &event); err != nil {
-			return err
-		}
-		if event.Chat == nil {
-			return errors.New("chat event without a chat")
-		}
-		if err := database.SaveChat(&event); err != nil {
-			return err
-		}
-		c.bus.Trace(events.Trace{
-			Uid: event.Chat.Uid, Stage: "persisted", From: event.Chat.From, To: event.Chat.To,
-			Detail: fmt.Sprintf("postgres, from partition %d offset %d", msg.Partition, msg.Offset),
-		})
-	case ActivityTopic:
-		var activity models.ActivityEvent
-		if err := json.Unmarshal(msg.Value, &activity); err != nil {
-			return err
-		}
-		if err := database.SaveActivity(&activity); err != nil {
-			return err
-		}
-		if err := c.bus.Publish(events.TypeActivity, "", activity); err != nil {
-			log.Printf("broadcast activity: %v", err)
-		}
+	var event models.ChatEvent
+	if err := json.Unmarshal(msg.Value, &event); err != nil {
+		return err
 	}
+	if event.Chat == nil {
+		return errors.New("chat event without a chat")
+	}
+	if err := database.SaveChat(&event); err != nil {
+		return err
+	}
+	c.bus.Trace(events.Trace{
+		Uid: event.Chat.Uid, Stage: "persisted", From: event.Chat.From, To: event.Chat.To,
+		Detail: fmt.Sprintf("postgres, from partition %d offset %d", msg.Partition, msg.Offset),
+	})
 	return nil
 }
 

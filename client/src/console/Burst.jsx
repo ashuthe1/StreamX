@@ -60,7 +60,7 @@ export default function Burst({ ready, send, listen }) {
           Send burst
         </Button>
       </HStack>
-      {!ready && <Text fontSize="sm" color="orange.300">Both users need to be online.</Text>}
+      {!ready && <Text fontSize="sm" color="warn">Both users need to be online.</Text>}
       {result && (
         <Stack spacing={5}>
           <Progress value={latencies.length} max={total} size="sm" borderRadius="full" bg="raised"

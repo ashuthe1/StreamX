@@ -23,13 +23,16 @@ type credentials struct {
 	Password string `json:"password"`
 }
 
+// bcrypt ignores everything past 72 bytes.
+func validPassword(password string) bool { return len(password) >= 6 && len(password) <= 72 }
+
 func (h *Handler) Register(c *fiber.Ctx) error {
 	var body credentials
 	if err := c.BodyParser(&body); err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid request body")
 	}
 	body.Username = strings.TrimSpace(body.Username)
-	if !usernamePattern.MatchString(body.Username) || len(body.Password) < 6 || len(body.Password) > 72 {
+	if !usernamePattern.MatchString(body.Username) || !validPassword(body.Password) {
 		return fiber.NewError(fiber.StatusBadRequest,
 			"username must be 2-32 letters, digits, '_', '-' or '.', and password 6-72 characters")
 	}
@@ -109,6 +112,33 @@ func (h *Handler) Me(c *fiber.Ctx) error {
 		"username":   user.Username,
 		"public_key": base64.StdEncoding.EncodeToString(user.PublicKey),
 	})
+}
+
+func (h *Handler) ChangePassword(c *fiber.Ctx) error {
+	var body struct {
+		Current string `json:"current_password"`
+		New     string `json:"new_password"`
+	}
+	if err := c.BodyParser(&body); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "invalid request body")
+	}
+	if !validPassword(body.New) {
+		return fiber.NewError(fiber.StatusBadRequest, "password must be 6-72 characters")
+	}
+	user, err := database.FindUser(auth.Username(c))
+	if err != nil {
+		return err
+	}
+	if user.ComparePassword(body.Current) != nil {
+		return fiber.NewError(fiber.StatusForbidden, "current password is incorrect")
+	}
+	if err := user.SetPassword(body.New); err != nil {
+		return err
+	}
+	if err := database.SetPassword(user); err != nil {
+		return err
+	}
+	return c.JSON(fiber.Map{"message": "password changed"})
 }
 
 func (h *Handler) SocketToken(c *fiber.Ctx) error {

@@ -39,7 +39,7 @@ func migrate() error {
 		if err := tx.Exec("SELECT pg_advisory_xact_lock(?)", migrationLock).Error; err != nil {
 			return err
 		}
-		return tx.AutoMigrate(&models.User{}, &models.Chat{}, &models.MyMessage{}, &models.ActivityEvent{})
+		return tx.AutoMigrate(&models.User{}, &models.Chat{}, &models.MyMessage{})
 	})
 }
 

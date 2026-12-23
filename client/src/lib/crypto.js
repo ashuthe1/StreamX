@@ -56,3 +56,10 @@ export async function encryptFile(bytes) {
 export function decryptFile(bytes, { key, iv }) {
   return aesDecrypt(bytes, fromBase64(iv), fromBase64(key));
 }
+
+// Short enough to read out loud when comparing keys.
+export async function fingerprint(publicKey) {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', publicKey));
+  const hex = [...hash.slice(0, 16)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  return hex.match(/.{4}/g).join(' ');
+}

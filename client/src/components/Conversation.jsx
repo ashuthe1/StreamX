@@ -1,123 +1,118 @@
-import React, { Fragment, useEffect, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Box, Center, Flex, HStack, Heading, IconButton, Input, Spinner, Stack, Text, Textarea, useToast,
+  Box, Button, Center, Flex, HStack, Heading, IconButton, Image, Input, Spinner, Stack, Text, Wrap, useToast,
 } from '@chakra-ui/react';
-import { ArrowBackIcon, AttachmentIcon, CloseIcon, SearchIcon } from '@chakra-ui/icons';
-import { FaLock, FaPaperPlane } from 'react-icons/fa';
+import { ArrowBackIcon, ArrowDownIcon, CloseIcon, SearchIcon } from '@chakra-ui/icons';
+import { FaLock } from 'react-icons/fa';
+import Composer from './Composer';
 import MessageBubble from './MessageBubble';
 import UserAvatar from './UserAvatar';
 import { ago, day } from '../lib/format';
 import { downloadBlob } from '../lib/keys';
 import { BOT } from '../lib/session';
 
-function Empty() {
+const PROMPTS = ["What's the weather in Tokyo?", 'Top news in the US', 'Explain Kafka in one sentence'];
+
+function Welcome({ onSelect }) {
   return (
     <Center flex={1} display={{ base: 'none', md: 'flex' }} px={6}>
-      <Stack align="center" textAlign="center" spacing={3} maxW="34ch">
-        <Heading size="md">Pick someone to talk to</Heading>
-        <Text color="muted">Choose a person on the left, or ask ChatBot a question.</Text>
+      <Stack align="center" textAlign="center" spacing={4} maxW="38ch">
+        <Image src="/logo.svg" alt="" boxSize={16} />
+        <Heading size="md">Your messages are ready when you are</Heading>
+        <Text color="muted" lineHeight={1.6}>Pick a chat on the left, find someone new, or try the assistant.</Text>
+        <Button variant="quiet" onClick={() => onSelect(BOT)}>Ask ChatBot something</Button>
       </Stack>
     </Center>
   );
 }
 
-function Composer({ peer, disabled, onText, onFile }) {
-  const [text, setText] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const input = useRef(null);
-  const picker = useRef(null);
+function Intro({ peer }) {
   const isBot = peer === BOT;
-
-  useEffect(() => {
-    input.current.style.height = 'auto';
-    input.current.style.height = `${Math.min(input.current.scrollHeight, 160)}px`;
-  }, [text]);
-
-  const submit = () => {
-    const trimmed = text.trim();
-    if (!trimmed || disabled) return;
-    onText(trimmed);
-    setText('');
-  };
-
-  const pick = async event => {
-    const [file] = event.target.files;
-    event.target.value = '';
-    if (!file) return;
-    setUploading(true);
-    await onFile(file);
-    setUploading(false);
-  };
-
   return (
-    <Box px={{ base: 3, md: 6 }} pb={{ base: 3, md: 5 }} pt={2}>
-      <HStack align="flex-end" bg="raised" border="1px solid" borderColor="line" borderRadius="2xl" p={2}
-        _focusWithin={{ borderColor: 'accent' }}>
-        {!isBot && (
-          <>
-            <input ref={picker} type="file" hidden onChange={pick} />
-            <IconButton aria-label="Attach a file" icon={<AttachmentIcon />} variant="ghost" color="muted"
-              _hover={{ bg: 'ink.600', color: 'strong' }} isLoading={uploading} isDisabled={disabled}
-              onClick={() => picker.current.click()} />
-          </>
-        )}
-        <Textarea
-          ref={input}
-          variant="unstyled"
-          rows={1}
-          minH="40px"
-          py={2}
-          px={2}
-          resize="none"
-          autoFocus
-          aria-label={`Message ${peer}`}
-          placeholder={`Message ${peer}`}
-          _placeholder={{ color: 'muted' }}
-          value={text}
-          onChange={e => setText(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              submit();
-            }
-          }}
-        />
-        <IconButton aria-label="Send" icon={<FaPaperPlane />} variant="primary" onClick={submit}
-          isDisabled={disabled || !text.trim()} />
+    <Stack align="center" textAlign="center" spacing={3} pt={6} pb={4}>
+      <UserAvatar name={peer} size={16} />
+      <Heading as="h2" size="md">{peer}</Heading>
+      <HStack color="muted" fontSize="sm">
+        {!isBot && <FaLock size={11} />}
+        <Text>
+          {isBot
+            ? "ChatBot reads what you write, so this chat isn't end-to-end encrypted."
+            : `End-to-end encrypted. Only you and ${peer} can read this chat.`}
+        </Text>
       </HStack>
-    </Box>
+    </Stack>
   );
 }
 
-export default function Conversation({ chat, username, peer, contact, onBack }) {
+function Typing() {
+  return (
+    <HStack mt={4} bg="surface" w="fit-content" px={4} py={3.5} borderRadius="2xl" borderBottomLeftRadius="md" spacing={1.5}
+      role="status" aria-label="ChatBot is typing">
+      {[0, 1, 2].map(i => (
+        <Box key={i} boxSize={1.5} borderRadius="full" bg="muted" sx={{
+          animation: `typing 1.2s ${i * 0.15}s infinite ease-in-out`,
+          '@keyframes typing': { '0%, 60%, 100%': { opacity: 0.35 }, '30%': { opacity: 1 } },
+        }} />
+      ))}
+    </HStack>
+  );
+}
+
+export default function Conversation({ chat, username, peer, contact, onSelect, onBack }) {
   const toast = useToast({ position: 'top', duration: 5000, isClosable: true });
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [away, setAway] = useState(false);
   const scroller = useRef(null);
+  const content = useRef(null);
   const pinned = useRef(true);
   const { messages, session, send, retry, loading } = chat;
 
-  useEffect(() => {
-    if (pinned.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+  const toBottom = () => {
+    if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+  };
+  useLayoutEffect(() => {
+    if (pinned.current) toBottom();
   }, [messages]);
+  // Images change the height after they decrypt.
+  useEffect(() => {
+    if (!content.current) return undefined;
+    const observer = new ResizeObserver(() => pinned.current && toBottom());
+    observer.observe(content.current);
+    return () => observer.disconnect();
+  }, []);
 
-  if (!peer) return <Empty />;
+  if (!peer) return <Welcome onSelect={onSelect} />;
 
   const isBot = peer === BOT;
+  const online = chat.status === 'online';
   const needle = query.trim().toLowerCase();
   const shown = needle
     ? messages.filter(m => `${m.text || ''} ${m.file ? m.file.name : ''}`.toLowerCase().includes(needle))
     : messages;
-  const waiting = isBot && messages.length > 0
-    && messages[messages.length - 1].from === username && messages[messages.length - 1].state === 'sent';
+  const newest = messages[messages.length - 1];
+  const waiting = isBot && newest && newest.from === username && newest.state === 'sent';
+  const suggest = isBot && !loading && !messages.some(m => m.from === username);
 
-  const sendFile = async file => {
-    try {
-      const uploaded = await session.uploadFile(file);
-      await send(peer, { file: uploaded });
-    } catch (e) {
-      toast({ status: 'error', title: `Couldn't send ${file.name}`, description: e.message });
+  const sendText = text => {
+    pinned.current = true;
+    send(peer, { text });
+  };
+
+  const sendFiles = async files => {
+    setUploading(true);
+    for (const file of files) {
+      try {
+        const uploaded = await session.uploadFile(file);
+        pinned.current = true;
+        await send(peer, { file: uploaded });
+      } catch (e) {
+        toast({ status: 'error', title: `Couldn't send ${file.name}`, description: e.message });
+      }
     }
+    setUploading(false);
   };
 
   const download = async file => {
@@ -133,11 +128,32 @@ export default function Conversation({ chat, username, peer, contact, onBack }) 
     setQuery('');
   };
 
+  const canDrop = !isBot && online;
+
   return (
-    <Flex as="main" direction="column" flex={1} minW={0}>
-      <HStack px={{ base: 3, md: 6 }} h="72px" flexShrink={0} borderBottom="1px solid" borderColor="line" spacing={3}>
-        <IconButton aria-label="Back to people" icon={<ArrowBackIcon boxSize={5} />} variant="ghost" color="muted"
-          display={{ md: 'none' }} onClick={onBack} _hover={{ bg: 'raised' }} />
+    <Flex
+      as="main"
+      direction="column"
+      flex={1}
+      minW={0}
+      position="relative"
+      onDragOver={e => {
+        if (!canDrop || !e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={e => !e.currentTarget.contains(e.relatedTarget) && setDragging(false)}
+      onDrop={e => {
+        if (!canDrop || !e.dataTransfer.files.length) return;
+        e.preventDefault();
+        setDragging(false);
+        sendFiles([...e.dataTransfer.files]);
+      }}
+    >
+      <HStack px={{ base: 3, md: 6 }} h="72px" flexShrink={0} borderBottom="1px solid" borderColor="line" spacing={3}
+        bg="surface">
+        <IconButton aria-label="Back to chats" icon={<ArrowBackIcon boxSize={5} />} variant="icon"
+          display={{ md: 'none' }} onClick={onBack} />
         <UserAvatar name={peer} online={contact && contact.online} />
         <Box flex={1} minW={0}>
           <Text fontWeight={700} noOfLines={1}>{peer}</Text>
@@ -149,58 +165,65 @@ export default function Conversation({ chat, username, peer, contact, onBack }) 
           <Input size="sm" maxW="240px" h={9} autoFocus placeholder="Search this chat" aria-label="Search this chat"
             value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Escape' && toggleSearch()} />
         )}
-        <IconButton aria-label={searching ? 'Close search' : 'Search this chat'} variant="ghost" color="muted"
-          icon={searching ? <CloseIcon boxSize={3} /> : <SearchIcon />} onClick={toggleSearch}
-          _hover={{ bg: 'raised', color: 'strong' }} />
+        <IconButton aria-label={searching ? 'Close search' : 'Search this chat'} variant="icon"
+          icon={searching ? <CloseIcon boxSize={3} /> : <SearchIcon />} onClick={toggleSearch} />
       </HStack>
 
       <Box
         ref={scroller}
         flex={1}
         overflowY="auto"
-        sx={{ overflowAnchor: 'none' }}
         px={{ base: 3, md: 6 }}
         py={5}
+        sx={{ overflowAnchor: 'none' }}
         onScroll={({ currentTarget: el }) => {
-          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+          pinned.current = distance < 80;
+          setAway(distance > 400);
         }}
       >
-        <Center mb={6}>
-          <HStack fontSize="sm" color="muted" textAlign="center">
-            {!isBot && <FaLock size={11} />}
-            <Text>
-              {isBot
-                ? "ChatBot reads what you write, so this chat isn't end-to-end encrypted."
-                : `Only you and ${peer} can read these messages.`}
-            </Text>
-          </HStack>
-        </Center>
-        {loading && !messages.length && <Center py={10}><Spinner color="accent" /></Center>}
-        {needle && !shown.length && <Center color="muted">No messages match “{query}”.</Center>}
-        {shown.map((message, i) => {
-          const previous = shown[i - 1];
-          const newDay = !previous || day(previous.timestamp) !== day(message.timestamp);
-          const grouped = !newDay && previous.from === message.from && message.timestamp - previous.timestamp < 120000;
-          return (
-            <Fragment key={message.uid}>
-              {newDay && <Center my={5} fontSize="xs" color="muted" fontWeight={600}>{day(message.timestamp)}</Center>}
-              <MessageBubble message={message} mine={message.from === username} grouped={grouped}
-                onRetry={() => retry(message)} onDownload={() => download(message.file)} />
-            </Fragment>
-          );
-        })}
-        {waiting && <Text mt={3} fontSize="sm" color="muted" role="status">ChatBot is typing…</Text>}
+        <Box ref={content} maxW="820px" mx="auto">
+          {!needle && <Intro peer={peer} />}
+          {loading && !messages.length && <Center py={10}><Spinner color="accent" /></Center>}
+          {needle && !shown.length && <Center color="muted" py={10}>No messages match “{query}”.</Center>}
+          {shown.map((message, i) => {
+            const previous = shown[i - 1];
+            const newDay = !previous || day(previous.timestamp) !== day(message.timestamp);
+            const grouped = !newDay && previous.from === message.from && message.timestamp - previous.timestamp < 120000;
+            return (
+              <Fragment key={message.uid}>
+                {newDay && <Center my={5} fontSize="xs" color="muted" fontWeight={600}>{day(message.timestamp)}</Center>}
+                <MessageBubble message={message} mine={message.from === username} grouped={grouped} session={session}
+                  onRetry={() => retry(message)} onDownload={() => download(message.file)} />
+              </Fragment>
+            );
+          })}
+          {waiting && <Typing />}
+          {suggest && (
+            <Wrap mt={5} spacing={2}>
+              {PROMPTS.map(prompt => (
+                <Button key={prompt} size="sm" variant="quiet" borderRadius="full" isDisabled={!online}
+                  onClick={() => sendText(prompt)}>
+                  {prompt}
+                </Button>
+              ))}
+            </Wrap>
+          )}
+        </Box>
       </Box>
 
-      <Composer
-        peer={peer}
-        disabled={chat.status !== 'online'}
-        onText={text => {
-          pinned.current = true;
-          send(peer, { text });
-        }}
-        onFile={sendFile}
-      />
+      {away && (
+        <IconButton aria-label="Jump to the latest message" icon={<ArrowDownIcon />} variant="quiet" borderRadius="full"
+          position="absolute" right={{ base: 4, md: 8 }} bottom="104px" boxShadow="lg" onClick={toBottom} />
+      )}
+      {dragging && (
+        <Center position="absolute" inset={3} zIndex={2} borderRadius="2xl" border="2px dashed" borderColor="accent" bg="tint"
+          pointerEvents="none">
+          <Text fontWeight={600}>Drop to encrypt and send</Text>
+        </Center>
+      )}
+
+      <Composer peer={peer} disabled={!online} allowFiles={!isBot} uploading={uploading} onText={sendText} onFiles={sendFiles} />
     </Flex>
   );
 }

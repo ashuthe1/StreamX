@@ -11,7 +11,7 @@ function tone(name) {
   return TONES[hash % TONES.length];
 }
 
-export default function UserAvatar({ name, online, size = 10 }) {
+export default function UserAvatar({ name, online, size = 10, ring = 'surface' }) {
   const isBot = name === BOT;
   return (
     <Box position="relative" flexShrink={0} aria-hidden>
@@ -19,11 +19,11 @@ export default function UserAvatar({ name, online, size = 10 }) {
         boxSize={size}
         borderRadius="full"
         bg={isBot ? 'brand.700' : tone(name)}
-        color={isBot ? 'brand.100' : 'ink.900'}
+        color={isBot ? 'brand.100' : '#0d1011'}
         fontWeight={700}
         fontSize="sm"
       >
-        {isBot ? <FaRobot size={18} /> : [...name].slice(0, 2).join('').toUpperCase()}
+        {isBot ? <FaRobot size={18} /> : (name.match(/[\p{L}\p{N}]/gu) || ['?']).slice(0, 2).join('').toUpperCase()}
       </Center>
       {online && (
         <Box
@@ -34,7 +34,7 @@ export default function UserAvatar({ name, online, size = 10 }) {
           borderRadius="full"
           bg="accent"
           border="2px solid"
-          borderColor="surface"
+          borderColor={ring}
         />
       )}
     </Box>

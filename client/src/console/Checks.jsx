@@ -6,7 +6,7 @@ import { CHECKS, runCheck } from './suite';
 const ICONS = {
   running: <Spinner size="xs" color="accent" />,
   passed: <CheckIcon color="accent" aria-label="Passed" />,
-  failed: <CloseIcon color="red.300" boxSize={3} aria-label="Failed" />,
+  failed: <CloseIcon color="danger" boxSize={3} aria-label="Failed" />,
 };
 
 export default function Checks() {
@@ -42,12 +42,12 @@ export default function Checks() {
           return (
             <Flex key={name} gap={3}>
               <Center boxSize={6} flexShrink={0}>
-                {result ? ICONS[result.state] : <Box boxSize={2} borderRadius="full" bg="ink.500" />}
+                {result ? ICONS[result.state] : <Box boxSize={2} borderRadius="full" bg="faint" />}
               </Center>
               <Box flex={1} minW={0}>
                 <Text fontWeight={600} fontSize="sm">{name}</Text>
                 {result && result.detail && (
-                  <Text fontSize="sm" color={result.state === 'failed' ? 'red.300' : 'muted'}>{result.detail}</Text>
+                  <Text fontSize="sm" color={result.state === 'failed' ? 'danger' : 'muted'}>{result.detail}</Text>
                 )}
               </Box>
               {result && result.ms && <Text fontFamily="mono" fontSize="xs" color="muted">{(result.ms / 1000).toFixed(1)} s</Text>}

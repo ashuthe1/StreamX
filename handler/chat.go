@@ -50,6 +50,10 @@ func (h *Handler) Contacts(c *fiber.Ctx) error {
 	}
 
 	me := auth.Username(c)
+	last, err := database.LastMessages(me)
+	if err != nil {
+		return err
+	}
 	contacts := make([]fiber.Map, 0, len(users))
 	for _, u := range users {
 		if u.Username == me {
@@ -59,15 +63,8 @@ func (h *Handler) Contacts(c *fiber.Ctx) error {
 			"username":      u.Username,
 			"last_activity": u.LastActivity,
 			"online":        online[u.Username] || u.Username == chatbot.Username,
+			"last_message":  last[u.Username],
 		})
 	}
 	return c.JSON(fiber.Map{"contacts": contacts})
-}
-
-func (h *Handler) Activities(c *fiber.Ctx) error {
-	activities, err := database.RecentActivities(20)
-	if err != nil {
-		return err
-	}
-	return c.JSON(fiber.Map{"activities": activities})
 }

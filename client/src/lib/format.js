@@ -24,3 +24,10 @@ export function size(bytes) {
   if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
 }
+
+export function shortWhen(ms) {
+  const label = day(ms);
+  if (label === 'Today') return time(ms);
+  if (label === 'Yesterday') return label;
+  return new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short' });
+}

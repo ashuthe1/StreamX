@@ -156,7 +156,7 @@ func TestRegisterAndLogin(t *testing.T) {
 
 func TestPrivateRoutesNeedASession(t *testing.T) {
 	t.Parallel()
-	for _, path := range []string{"/me", "/ws-token", "/contacts", "/history", "/activities", "/public-key", "/files/x"} {
+	for _, path := range []string{"/me", "/ws-token", "/contacts", "/history", "/public-key", "/files/x"} {
 		if got, _ := call(t, "GET", path, "", nil); got != 401 {
 			t.Errorf("%s: got %d", path, got)
 		}
@@ -278,6 +278,56 @@ func TestPresence(t *testing.T) {
 	}
 	second.Close()
 	eventually(false)
+}
+
+func TestContactsCarryTheLastMessage(t *testing.T) {
+	t.Parallel()
+	alice, bob := register(t), register(t)
+	conn := connect(t, alice)
+	first, second := encrypted("", bob.name), encrypted("", bob.name)
+	for _, msg := range []object{first, second} {
+		conn.WriteJSON(msg)
+		next(t, conn, "ack")
+	}
+	history(t, bob, alice.name, 2)
+	for viewer, peer := range map[user]user{alice: bob, bob: alice} {
+		_, body := call(t, "GET", "/contacts", viewer.token, nil)
+		for _, c := range body["contacts"].([]interface{}) {
+			contact := c.(object)
+			last, _ := contact["last_message"].(object)
+			if contact["username"] == peer.name && last["uid"] != second["chat"].(object)["uid"] {
+				t.Errorf("%s sees %v as the last message", viewer.name, last)
+			}
+			if contact["username"] != peer.name && last != nil {
+				t.Errorf("%s sees a message from %v", viewer.name, contact["username"])
+			}
+		}
+	}
+}
+
+func TestChangePassword(t *testing.T) {
+	t.Parallel()
+	u := register(t)
+	change := func(current, next string) int {
+		status, _ := call(t, "PUT", "/password", u.token, object{"current_password": current, "new_password": next})
+		return status
+	}
+	login := func(password string) int {
+		status, _ := call(t, "POST", "/login", "", object{"username": u.name, "password": password})
+		return status
+	}
+	if got := change("wrong", "secret2"); got != 403 {
+		t.Errorf("wrong current password: got %d", got)
+	}
+	if got := change("secret1", "x"); got != 400 {
+		t.Errorf("short password: got %d", got)
+	}
+	if got := change("secret1", "secret2"); got != 200 {
+		t.Errorf("change: got %d", got)
+	}
+	if old, updated := login("secret1"), login("secret2"); old != 401 || updated != 200 {
+		t.Errorf("old password: %d, new password: %d", old, updated)
+	}
 }
 
 func TestFileRoundTrip(t *testing.T) {

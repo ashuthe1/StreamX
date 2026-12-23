@@ -4,7 +4,7 @@ type Chat struct {
 	Id               uint   `json:"id"`
 	Uid              string `json:"uid" gorm:"uniqueIndex"`
 	From             string `json:"from" gorm:"index:idx_chats_pair"`
-	To               string `json:"to" gorm:"index:idx_chats_pair"`
+	To               string `json:"to" gorm:"index:idx_chats_pair;index:idx_chats_to"`
 	Msg              string `json:"message,omitempty"`
 	EncryptedMessage []byte `json:"encrypted_message,omitempty"`
 	EncapsulatedKey  []byte `json:"encapsulated_key,omitempty"`

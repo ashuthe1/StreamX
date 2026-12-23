@@ -1,22 +1,24 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
-  Badge, Box, Flex, HStack, IconButton, Input, InputGroup, InputLeftElement, Stack, Tab, TabList,
-  TabPanel, TabPanels, Tabs, Text, Tooltip,
+  Box, Center, Flex, Heading, HStack, IconButton, Input, InputGroup, InputLeftElement, InputRightElement, Skeleton,
+  SkeletonCircle, Stack, Text, Tooltip,
 } from '@chakra-ui/react';
-import { SearchIcon, SettingsIcon } from '@chakra-ui/icons';
-import { FaSignOutAlt } from 'react-icons/fa';
-import Brand from './Brand';
+import { CloseIcon, EditIcon, SearchIcon } from '@chakra-ui/icons';
 import UserAvatar from './UserAvatar';
-import { ago, time } from '../lib/format';
+import { ago, shortWhen } from '../lib/format';
 import { BOT } from '../lib/session';
 
-const STATUS = { online: 'Connected', connecting: 'Connecting…', offline: 'Reconnecting…' };
+function preview({ last }, username) {
+  if (last.locked) return 'Locked message';
+  const text = last.file ? last.file.name : last.text;
+  return last.from === username ? `You: ${text}` : text;
+}
 
-const rank = (contact, unread) =>
-  (contact.username === BOT ? 4 : 0) + (unread[contact.username] ? 2 : 0) + (contact.online ? 1 : 0);
-
-function Contact({ contact, unread, selected, onClick }) {
-  const isBot = contact.username === BOT;
+function Row({ person, username, unread, selected, onClick }) {
+  const { last } = person;
+  const subtitle = last
+    ? preview(person, username)
+    : person.username === BOT ? 'AI assistant' : person.online ? 'Online' : ago(person.last_activity);
   return (
     <HStack
       as="button"
@@ -28,99 +30,131 @@ function Contact({ contact, unread, selected, onClick }) {
       spacing={3}
       textAlign="left"
       borderRadius="xl"
-      bg={selected ? 'ink.600' : 'transparent'}
-      _hover={{ bg: selected ? 'ink.600' : 'raised' }}
-      _focusVisible={{ outline: '2px solid', outlineColor: 'accent' }}
+      bg={selected ? 'hover' : 'transparent'}
+      _hover={{ bg: selected ? 'hover' : 'raised' }}
+      _focusVisible={{ outline: '2px solid', outlineColor: 'accent', outlineOffset: '-2px' }}
     >
-      <UserAvatar name={contact.username} online={contact.online} />
+      <UserAvatar name={person.username} online={person.online} size={12} />
       <Box flex={1} minW={0}>
-        <Text fontWeight={600} noOfLines={1}>{contact.username}</Text>
-        <Text fontSize="sm" color="muted" noOfLines={1}>
-          {isBot ? 'AI assistant' : contact.online ? 'Online' : ago(contact.last_activity)}
-        </Text>
+        <Flex justify="space-between" align="baseline" gap={2}>
+          <Text fontWeight={600} noOfLines={1}>{person.username}</Text>
+          {last && <Text fontSize="xs" color={unread ? 'accent' : 'muted'} flexShrink={0}>{shortWhen(last.timestamp)}</Text>}
+        </Flex>
+        <Flex justify="space-between" align="center" gap={2}>
+          <Text fontSize="sm" color={unread ? 'strong' : 'muted'} fontWeight={unread ? 600 : 400} noOfLines={1}
+            wordBreak="break-all">
+            {subtitle}
+          </Text>
+          {unread > 0 && (
+            <Center minW={5} h={5} px={1.5} borderRadius="full" bg="accent" color="onAccent" fontSize="xs"
+              fontWeight={700} flexShrink={0} aria-label={`${unread} unread`}>
+              {unread}
+            </Center>
+          )}
+        </Flex>
       </Box>
-      {unread > 0 && (
-        <Badge bg="accent" color="ink.900" borderRadius="full" px={2} aria-label={`${unread} unread`}>{unread}</Badge>
-      )}
     </HStack>
   );
 }
 
-export default function Sidebar({
-  username, status, contacts, activities, unread, peer, onSelect, onSettings, onLogout,
-}) {
+function Group({ title, people, ...props }) {
+  if (!people.length) return null;
+  return (
+    <Box mb={4}>
+      {title && <Text px={3} mb={1.5} fontSize="sm" color="muted" fontWeight={600}>{title}</Text>}
+      {people.map(person => (
+        <Row key={person.username} person={person} username={props.username} unread={props.unread[person.username]}
+          selected={person.username === props.peer} onClick={() => props.onSelect(person.username)} />
+      ))}
+    </Box>
+  );
+}
+
+export default function Sidebar({ username, status, people, unread, peer, onSelect }) {
   const [query, setQuery] = useState('');
-  const visible = contacts
-    .filter(c => c.username.toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) => rank(b, unread) - rank(a, unread) || (b.last_activity || 0) - (a.last_activity || 0));
+  const [browsing, setBrowsing] = useState(false);
+  const input = useRef(null);
+  const needle = query.trim().toLowerCase();
+  const all = people || [];
+  const matches = all.filter(p => p.username.toLowerCase().includes(needle));
+  const chats = matches
+    .filter(p => p.last || p.username === BOT || p.username === peer)
+    .sort((a, b) => (b.last ? b.last.timestamp : 0) - (a.last ? a.last.timestamp : 0));
+  const others = matches
+    .filter(p => !chats.includes(p))
+    .sort((a, b) => Number(b.online) - Number(a.online) || (b.last_activity || 0) - (a.last_activity || 0));
+  const showOthers = browsing || needle || chats.every(p => p.username === BOT);
+
+  const close = () => {
+    setQuery('');
+    setBrowsing(false);
+  };
+  const select = name => {
+    close();
+    onSelect(name);
+  };
+  const shared = { username, unread, peer, onSelect: select };
 
   return (
     <Flex
       as="aside"
       direction="column"
-      w={{ base: 'full', md: '320px' }}
+      w={{ base: 'full', md: '300px', lg: '340px' }}
       flexShrink={0}
       display={{ base: peer ? 'none' : 'flex', md: 'flex' }}
       bg="surface"
-      borderRight="1px solid"
-      borderColor="line"
+      borderRight={{ md: '1px solid' }}
+      borderColor={{ md: 'line' }}
     >
-      <Box px={5} pt={5} pb={3}><Brand /></Box>
-      <Tabs variant="unstyled" display="flex" flexDirection="column" flex={1} minH={0} isLazy>
-        <TabList px={5} gap={5} borderBottom="1px solid" borderColor="line">
-          {['People', 'Activity'].map(label => (
-            <Tab key={label} px={0} py={2.5} fontSize="sm" fontWeight={600} color="muted" mb="-1px"
-              borderBottom="2px solid transparent" _selected={{ color: 'strong', borderColor: 'accent' }}>
-              {label}
-            </Tab>
-          ))}
-        </TabList>
-        <TabPanels flex={1} minH={0} overflowY="auto">
-          <TabPanel px={3} py={3}>
-            <InputGroup mb={3} size="sm">
-              <InputLeftElement h="full" pointerEvents="none"><SearchIcon color="muted" boxSize={3} /></InputLeftElement>
-              <Input h={9} placeholder="Find someone" aria-label="Find someone" value={query}
-                onChange={e => setQuery(e.target.value)} />
-            </InputGroup>
-            <Stack spacing={0.5}>
-              {visible.map(c => (
-                <Contact key={c.username} contact={c} unread={unread[c.username]}
-                  selected={c.username === peer} onClick={() => onSelect(c.username)} />
-              ))}
-            </Stack>
-            {query && !visible.length && (
-              <Text color="muted" fontSize="sm" px={3} py={2}>No one matches “{query}”.</Text>
-            )}
-          </TabPanel>
-          <TabPanel px={5} py={4}>
-            <Stack spacing={3}>
-              {activities.map((a, i) => (
-                <Flex key={a.id || i} justify="space-between" fontSize="sm" gap={3}>
-                  <Text noOfLines={1}>
-                    <Text as="span" fontWeight={600}>{a.username}</Text>{' '}
-                    <Text as="span" color="muted">{a.action === 'online' ? 'came online' : 'went offline'}</Text>
-                  </Text>
-                  <Text color="muted" flexShrink={0}>{time(a.timestamp * 1000)}</Text>
-                </Flex>
-              ))}
-              {!activities.length && <Text color="muted" fontSize="sm">Nothing has happened yet.</Text>}
-            </Stack>
-          </TabPanel>
-        </TabPanels>
-      </Tabs>
-      <HStack px={4} py={3} borderTop="1px solid" borderColor="line" spacing={3}>
-        <UserAvatar name={username} online={status === 'online'} size={9} />
-        <Box flex={1} minW={0}>
-          <Text fontWeight={600} fontSize="sm" noOfLines={1}>{username}</Text>
-          <Text fontSize="xs" color={status === 'online' ? 'muted' : 'orange.300'} role="status">{STATUS[status]}</Text>
+      <HStack px={5} pt={5} pb={4} justify="space-between">
+        <Box>
+          <Heading as="h1" size="md">Chats</Heading>
+          {status !== 'online' && (
+            <Text fontSize="sm" color="warn" role="status">{status === 'offline' ? 'Reconnecting…' : 'Connecting…'}</Text>
+          )}
         </Box>
-        {[['Settings', <SettingsIcon />, onSettings], ['Log out', <FaSignOutAlt />, onLogout]].map(([label, icon, onClick]) => (
-          <Tooltip key={label} label={label}>
-            <IconButton aria-label={label} icon={icon} onClick={onClick} size="sm" variant="ghost" color="muted"
-              _hover={{ bg: 'raised', color: 'strong' }} />
-          </Tooltip>
-        ))}
+        <Tooltip label="New chat">
+          <IconButton aria-label="New chat" icon={<EditIcon boxSize={5} />} variant="icon" onClick={() => {
+            setBrowsing(true);
+            input.current.focus();
+          }} />
+        </Tooltip>
       </HStack>
+      <Box px={4} pb={3}>
+        <InputGroup>
+          <InputLeftElement pointerEvents="none"><SearchIcon color="muted" boxSize={3.5} /></InputLeftElement>
+          <Input ref={input} placeholder="Find people" aria-label="Find people" value={query}
+            onChange={e => setQuery(e.target.value)} onKeyDown={e => {
+              if (e.key === 'Escape') {
+                close();
+                e.target.blur();
+              }
+            }} />
+          {(query || browsing) && (
+            <InputRightElement>
+              <IconButton size="sm" variant="icon" aria-label="Close search" icon={<CloseIcon boxSize={2.5} />} onClick={close} />
+            </InputRightElement>
+          )}
+        </InputGroup>
+      </Box>
+      <Box flex={1} overflowY="auto" px={2} pb={3}>
+        {!people && (
+          <Stack px={3} spacing={5} pt={2} aria-label="Loading chats">
+            {[0, 1, 2, 3].map(i => (
+              <HStack key={i} spacing={3}>
+                <SkeletonCircle size={12} startColor="raised" endColor="hover" />
+                <Stack flex={1}>
+                  <Skeleton h={3} w="45%" startColor="raised" endColor="hover" />
+                  <Skeleton h={3} w="80%" startColor="raised" endColor="hover" />
+                </Stack>
+              </HStack>
+            ))}
+          </Stack>
+        )}
+        <Group people={chats} title={showOthers && others.length ? 'Your chats' : ''} {...shared} />
+        {showOthers && <Group people={others} title="Start a new chat" {...shared} />}
+        {needle && !matches.length && <Text color="muted" fontSize="sm" px={3}>No one matches “{query}”.</Text>}
+      </Box>
     </Flex>
   );
 }
