@@ -7,6 +7,7 @@ import { createApi } from '../lib/api';
 import Burst from './Burst';
 import Checks from './Checks';
 import EventLog from './EventLog';
+import KyberBench from './KyberBench';
 import MessageDetail from './MessageDetail';
 import SystemMap from './SystemMap';
 import UserPanel from './UserPanel';
@@ -209,7 +210,7 @@ export default function Console() {
           <Tabs variant="unstyled" display="flex" flexDirection="column" flex={1} minH={{ base: '360px', lg: 0 }} bg="surface"
             borderTop="1px solid" borderColor="line">
             <TabList px={5} gap={6} borderBottom="1px solid" borderColor="line">
-              {['Events', 'Checks', 'Burst'].map(label => (
+              {['Events', 'Checks', 'Burst', 'Kyber'].map(label => (
                 <Tab key={label} px={0} py={3} fontSize="sm" fontWeight={600} color="muted" mb="-1px" borderBottom="2px solid transparent"
                   _selected={{ color: 'strong', borderColor: 'accent' }}>
                   {label}
@@ -232,6 +233,7 @@ export default function Console() {
                   }}
                 />
               </TabPanel>
+              <TabPanel px={5} py={4} overflowY="auto"><KyberBench /></TabPanel>
             </TabPanels>
           </Tabs>
         </Flex>

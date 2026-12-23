@@ -27,6 +27,7 @@ export class ChatSession {
     this.onEvent = onEvent;
     this.pending = new Map();
     this.outbox = Promise.resolve();
+    this.peerKeys = new Map();
     this.attempts = 0;
     this.stopped = false;
   }
@@ -165,7 +166,9 @@ export class ChatSession {
     } else {
       const { public_key: key } = await this.api.get(`/public-key?user=${encodeURIComponent(to)}`);
       started = performance.now();
-      content = await encryptFor(fromBase64(key), wrapped);
+      // Reusing the same bytes lets the KEM reuse the expanded key.
+      if (!this.peerKeys.has(key)) this.peerKeys.set(key, fromBase64(key));
+      content = await encryptFor(this.peerKeys.get(key), wrapped);
     }
     const selfCopy = await encryptFor(this.keys.publicKey, wrapped);
     return { content, selfCopy, cryptoMs: performance.now() - started };

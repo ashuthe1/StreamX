@@ -1,6 +1,4 @@
-import { MlKem768 } from 'mlkem';
-
-const kem = new MlKem768();
+import { mlKem768 } from '../kyber';
 
 export function toBase64(bytes) {
   let binary = '';
@@ -14,10 +12,7 @@ export function fromBase64(text) {
   return Uint8Array.from(atob(text), c => c.charCodeAt(0));
 }
 
-export async function generateKeys() {
-  const [publicKey, privateKey] = await kem.generateKeyPair();
-  return { publicKey, privateKey };
-}
+export const generateKeys = async () => mlKem768.generateKeyPair();
 
 async function aesEncrypt(bytes, rawKey) {
   const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['encrypt']);
@@ -32,17 +27,17 @@ async function aesDecrypt(bytes, iv, rawKey) {
 }
 
 export async function encryptFor(publicKey, text) {
-  const [encapsulated, secret] = await kem.encap(publicKey);
-  const { data, iv } = await aesEncrypt(new TextEncoder().encode(text), secret);
+  const { ciphertext, sharedSecret } = mlKem768.encapsulate(publicKey);
+  const { data, iv } = await aesEncrypt(new TextEncoder().encode(text), sharedSecret);
   return {
-    encapsulated_key: toBase64(encapsulated),
+    encapsulated_key: toBase64(ciphertext),
     encrypted_message: toBase64(data),
     iv: toBase64(iv),
   };
 }
 
 export async function decryptWith(privateKey, message) {
-  const secret = await kem.decap(fromBase64(message.encapsulated_key), privateKey);
+  const secret = mlKem768.decapsulate(fromBase64(message.encapsulated_key), privateKey);
   const bytes = await aesDecrypt(fromBase64(message.encrypted_message), fromBase64(message.iv), secret);
   return new TextDecoder().decode(bytes);
 }

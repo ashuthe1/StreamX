@@ -3,7 +3,7 @@
 # StreamX
 
 End-to-end encrypted chat that scales across servers. Messages are sealed in the browser with
-ML-KEM-768 (Kyber) and AES-GCM, queued in Kafka, stored in Postgres and fanned out over Redis.
+ML-KEM-768 (Kyber) and AES-GCM, using [our own Kyber implementation](docs/kyber.md), queued in Kafka, stored in Postgres and fanned out over Redis.
 
 <img width="2087" alt="StreamX architecture" src="https://github.com/user-attachments/assets/223f06f0-ad49-4fe2-83f6-f8d840f4ca0a" />
 
@@ -35,7 +35,8 @@ Postgres data lives in `~/data/postgresdata`. Set `POSTGRES_DATA` to move it.
 
 `/console` signs up two throwaway users and shows each message moving through the system: which
 server took it, its Kafka partition and offset, who delivered it, and when it was stored. The Checks
-tab runs the main flows against the live servers and the Burst tab measures delivery times.
+tab runs the main flows against the live servers, Burst measures delivery times and Kyber benchmarks the
+encryption in your browser.
 
 It needs `TRACE_ENABLED=true`. Traces include who is talking to whom, so production turns them off.
 
@@ -53,7 +54,8 @@ ChatBot conversations are the exception to encryption, since the bot has to read
 
 ```sh
 tests/run.sh                                # Go unit tests, plus end-to-end tests against the running stack
-cd client && npm install && npm test        # client tests
+cd client && npm install && npm test        # client tests, including the NIST vectors
+cd client && npm run bench:kyber            # Kyber benchmarks
 ```
 
 ## Branches and deploys

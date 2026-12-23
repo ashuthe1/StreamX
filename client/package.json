@@ -7,10 +7,10 @@
     "@chakra-ui/react": "^2.3.2",
     "@emotion/react": "^11.10.4",
     "@emotion/styled": "^11.10.4",
+    "@noble/hashes": "^1.8.2",
     "@testing-library/jest-dom": "^5.16.5",
     "@testing-library/react": "^13.4.0",
     "framer-motion": "^6.5.1",
-    "mlkem": "^2.3.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-icons": "^3.11.0",
@@ -21,7 +21,8 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "bench:kyber": "node --no-warnings scripts/kyber-bench.mjs"
   },
   "eslintConfig": {
     "extends": "react-app"
@@ -42,5 +43,8 @@
     "transformIgnorePatterns": [
       "/node_modules/(?!mlkem)"
     ]
+  },
+  "devDependencies": {
+    "mlkem": "^2.3.1"
   }
 }
