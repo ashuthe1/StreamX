@@ -30,7 +30,7 @@ function Person({ side, name, online, lit }) {
     <g>
       <circle cx={x} cy={MIDDLE} r="26" fill={color(lit ? 'bubble' : 'raised')} stroke={color(lit ? 'accent' : 'faint')}
         strokeWidth={lit ? 1.75 : 1} style={{ transition: 'fill 0.3s, stroke 0.3s' }} />
-      <text x={x} y={MIDDLE + 5} textAnchor="middle" fontSize="15" fontWeight="700" fill={lit ? '#fff' : color('strong')}>
+      <text x={x} y={MIDDLE + 5} textAnchor="middle" fontSize="15" fontWeight="700" fill={color(lit ? 'onBubble' : 'strong')}>
         {name.slice(0, 2).toUpperCase()}
       </text>
       <text x={x} y={MIDDLE + 46} textAnchor="middle" fontSize="13" fontWeight="600" fill={color('strong')}>{name}</text>

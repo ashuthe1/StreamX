@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
     <linearGradient id="tile" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#18204a"/><stop offset="1" stop-color="#070a16"/>
+      <stop stop-color="#242322"/><stop offset="1" stop-color="#050505"/>
     </linearGradient>
     <linearGradient id="under" x1="13" y1="17" x2="51" y2="47" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#6a35f0"/><stop offset="1" stop-color="#e05cff"/>
+      <stop stop-color="#77736b"/><stop offset="1" stop-color="#f5f3ee"/>
     </linearGradient>
     <linearGradient id="over" x1="13" y1="47" x2="51" y2="17" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#3a5bff"/><stop offset="1" stop-color="#6ff0ff"/>
+      <stop stop-color="#a87f3a"/><stop offset="1" stop-color="#f6dfae"/>
     </linearGradient>
     <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
       <path fill="#fff" d="M0 0h64v64H0z"/>

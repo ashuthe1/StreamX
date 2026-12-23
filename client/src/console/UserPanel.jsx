@@ -51,7 +51,7 @@ export default function UserPanel({ username, user, selected, onSelect, onSend, 
           return (
             <Flex key={m.uid} justify={mine ? 'flex-end' : 'flex-start'} mb={1.5}>
               <Box as="button" onClick={() => onSelect(m.uid)} textAlign="left" maxW="90%" px={3} py={1.5} fontSize="sm" borderRadius="xl"
-                bg={mine ? 'bubble' : 'surface'} color={mine ? 'white' : 'strong'} border="1px solid"
+                bg={mine ? 'bubble' : 'surface'} color={mine ? 'onBubble' : 'strong'} border="1px solid"
                 borderColor={mine ? 'transparent' : 'line'} overflowWrap="anywhere" whiteSpace="pre-wrap"
                 outline={m.uid === selected ? '2px solid' : undefined} outlineColor="accent" outlineOffset="2px">
                 {isBot && <Text fontSize="xs" opacity={0.75}>{mine ? `To ${BOT_NAME}` : BOT_NAME}</Text>}

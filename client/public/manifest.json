@@ -8,6 +8,6 @@
   ],
   "start_url": "/chat",
   "display": "standalone",
-  "theme_color": "#06080f",
-  "background_color": "#06080f"
+  "theme_color": "#050505",
+  "background_color": "#050505"
 }

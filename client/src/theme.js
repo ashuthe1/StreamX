@@ -5,41 +5,43 @@ const token = (light, dark) => ({ default: light, _dark: dark });
 const theme = extendTheme({
   config: { initialColorMode: 'dark', useSystemColorMode: false },
   fonts: {
-    heading: `'Oxanium', 'Manrope', system-ui, sans-serif`,
+    heading: `'Sora', 'Manrope', system-ui, sans-serif`,
     body: `'Manrope', system-ui, sans-serif`,
     mono: `'JetBrains Mono', ui-monospace, monospace`,
   },
   colors: {
     brand: {
-      50: '#e6f9ff', 100: '#c9d2ff', 200: '#a5efff', 300: '#7fe8ff', 400: '#5ce1ff',
-      500: '#2fb8dc', 600: '#3a45f0', 700: '#2b34c4', 800: '#1d2486', 900: '#12174f',
+      50: '#fbf5e8', 100: '#f4e7c9', 200: '#ecd6a6', 300: '#e4c88f', 400: '#dcbc7c',
+      500: '#c29d58', 600: '#9a7836', 700: '#7b5d26', 800: '#54401a', 900: '#2e230e',
     },
   },
   semanticTokens: {
     colors: {
-      canvas: token('#f2f4fb', '#06080f'),
-      surface: token('#ffffff', '#0b0f1a'),
-      raised: token('#e8ecf8', '#121828'),
-      hover: token('#dce2f3', '#1a2236'),
-      line: token('#d3daec', '#1e273d'),
-      strong: token('#0c1226', '#e9eefc'),
-      muted: token('#55607f', '#8e9ab8'),
-      faint: token('#b5bfd8', '#33405f'),
-      accent: token('#2b3be0', '#5ce1ff'),
-      accentHover: token('#1f2cba', '#8bebff'),
-      onAccent: token('#ffffff', '#04121a'),
-      tint: token('#e4e8ff', '#0b1f33'),
-      bubble: token('#3a45f0', '#3a45f0'),
-      lattice: token('#5a68f5', '#7f8cff'),
-      warn: token('#a85507', '#ffb454'),
-      danger: token('#c8324d', '#ff7a90'),
+      canvas: token('#f5f5f5', '#050505'),
+      surface: token('#ffffff', '#0e0e0f'),
+      raised: token('#ededed', '#171718'),
+      hover: token('#e2e2e2', '#212123'),
+      line: token('#dcdcdc', '#28282a'),
+      strong: token('#111111', '#f5f3ee'),
+      muted: token('#5f5d59', '#a19e97'),
+      faint: token('#c4c2bd', '#48463f'),
+      accent: token('#7b5d26', '#dcbc7c'),
+      accentHover: token('#634a1c', '#ecd29c'),
+      onAccent: token('#ffffff', '#17120a'),
+      tint: token('#f6eedd', '#1b1710'),
+      bubble: token('#161616', '#f1ece1'),
+      onBubble: token('#ffffff', '#14120e'),
+      onBubbleMuted: token('#b9b6af', '#6b6456'),
+      lattice: token('#a88749', '#c9a866'),
+      warn: token('#b04a06', '#ff9f5a'),
+      danger: token('#c0303a', '#ff7f7f'),
     },
   },
   styles: {
     global: {
       'html, body, #root': { height: '100%' },
       body: { bg: 'canvas', color: 'strong' },
-      '::selection': { bg: 'brand.300', color: '#04121a' },
+      '::selection': { bg: 'brand.300', color: '#14120e' },
       '*': { scrollbarWidth: 'thin', scrollbarColor: 'var(--chakra-colors-faint) transparent' },
       '@media (prefers-reduced-motion: reduce)': {
         '*, *::before, *::after': { animationDuration: '0.01ms !important', transitionDuration: '0.01ms !important' },
@@ -47,7 +49,7 @@ const theme = extendTheme({
     },
   },
   components: {
-    Heading: { baseStyle: { fontWeight: 700, letterSpacing: '-0.01em' } },
+    Heading: { baseStyle: { fontWeight: 600, letterSpacing: '-0.03em' } },
     Button: {
       baseStyle: { fontWeight: 600, borderRadius: 'lg' },
       variants: {

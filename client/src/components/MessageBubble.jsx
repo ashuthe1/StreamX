@@ -22,7 +22,7 @@ function FileRow({ file, onDownload }) {
   return (
     <HStack as="button" onClick={onDownload} spacing={3} textAlign="left" py={1} aria-label={`Download ${file.name}`}
       _hover={{ opacity: 0.85 }}>
-      <Center boxSize={10} borderRadius="lg" bg="blackAlpha.300" flexShrink={0}><DownloadIcon /></Center>
+      <Center boxSize={10} borderRadius="lg" border="1px solid" borderColor="currentColor" flexShrink={0}><DownloadIcon /></Center>
       <Box minW={0}>
         <Text fontWeight={600} fontSize="sm" wordBreak="break-all">{file.name}</Text>
         <Text fontSize="xs" opacity={0.8}>{size(file.size)}</Text>
@@ -95,7 +95,7 @@ export default function MessageBubble({ message, mine, grouped, session, onRetry
         <Box
           minW={0}
           bg={mine ? 'bubble' : 'surface'}
-          color={mine ? 'white' : 'strong'}
+          color={mine ? 'onBubble' : 'strong'}
           border="1px solid"
           borderColor={mine ? 'transparent' : 'line'}
           px={3.5}
@@ -105,7 +105,7 @@ export default function MessageBubble({ message, mine, grouped, session, onRetry
           borderBottomLeftRadius={mine ? '2xl' : 'md'}
         >
           <Content message={message} session={session} onDownload={onDownload} />
-          <HStack justify="flex-end" spacing={1.5} fontSize="11px" mt={0.5} color={mine ? 'brand.100' : 'muted'}>
+          <HStack justify="flex-end" spacing={1.5} fontSize="11px" mt={0.5} color={mine ? 'onBubbleMuted' : 'muted'}>
             <Text>{time(message.timestamp)}</Text>
             {message.state === 'sending' && <TimeIcon aria-label="Sending" />}
             {message.state === 'sent' && <CheckIcon aria-label="Sent" />}

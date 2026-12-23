@@ -56,7 +56,7 @@ function Demo() {
           </Box>
         </HStack>
         <Bubble>Are we still on tonight?</Bubble>
-        <Box alignSelf="flex-end" bg="bubble" color="white" px={4} py={2.5} maxW="85%" borderRadius="2xl"
+        <Box alignSelf="flex-end" bg="bubble" color="onBubble" px={4} py={2.5} maxW="85%" borderRadius="2xl"
           borderBottomRightRadius="md" overflowWrap="anywhere" minH="44px">
           {text || ' '}
         </Box>
@@ -87,7 +87,7 @@ function Split({ title, text, flip, children }) {
 
 function Bubble({ mine, children }) {
   return (
-    <Box alignSelf={mine ? 'flex-end' : 'flex-start'} bg={mine ? 'bubble' : 'raised'} color={mine ? 'white' : 'strong'} px={4}
+    <Box alignSelf={mine ? 'flex-end' : 'flex-start'} bg={mine ? 'bubble' : 'raised'} color={mine ? 'onBubble' : 'strong'} px={4}
       py={2.5} maxW="85%" borderRadius="2xl" borderBottomRightRadius={mine ? 'md' : '2xl'}
       borderBottomLeftRadius={mine ? '2xl' : 'md'}>
       {children}
@@ -167,7 +167,7 @@ export default function Landing() {
               <Bubble>Can you send the contract?</Bubble>
               <Bubble mine>
                 <HStack spacing={3}>
-                  <Center boxSize={10} borderRadius="lg" bg="blackAlpha.300"><DownloadIcon /></Center>
+                  <Center boxSize={10} borderRadius="lg" bg="onBubbleMuted" color="bubble"><DownloadIcon /></Center>
                   <Box>
                     <Text fontWeight={600} fontSize="sm">contract-signed.pdf</Text>
                     <Text fontSize="xs" opacity={0.8}>1.4 MB</Text>
