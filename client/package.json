@@ -7,7 +7,6 @@
     "@chakra-ui/react": "^2.3.2",
     "@emotion/react": "^11.10.4",
     "@emotion/styled": "^11.10.4",
-    "@noble/hashes": "^1.8.2",
     "@testing-library/jest-dom": "^5.16.5",
     "@testing-library/react": "^13.4.0",
     "framer-motion": "^6.5.1",
@@ -45,6 +44,7 @@
     ]
   },
   "devDependencies": {
+    "@noble/hashes": "^1.8.2",
     "mlkem": "^2.3.1"
   }
 }

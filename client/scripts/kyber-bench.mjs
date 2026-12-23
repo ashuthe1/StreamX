@@ -1,7 +1,9 @@
 // npm run bench:kyber
+import { sha3_256, shake128, shake256 as nobleShake256 } from '@noble/hashes/sha3.js';
 import { MlKem1024, MlKem512, MlKem768 } from 'mlkem';
-import { runBenchmark } from '../src/kyber/benchmark.js';
+import { measureTogether, runBenchmark } from '../src/kyber/benchmark.js';
 import { mlKem768 } from '../src/kyber/index.js';
+import { sha3x256, shake128Blocks, shake256 } from '../src/kyber/sha3.js';
 
 const ms = value => Number(value.toFixed(4));
 const times = value => `${value.toFixed(1)}x`;
@@ -71,5 +73,25 @@ for (let i = 0; i < 3; i += 1) {
 }
 console.log('Full operations against the mlkem 2.3.1 library');
 console.table(rows);
+const seed = new Uint8Array(33);
+const publicKey = new Uint8Array(1184);
+const hashes = {
+  'matrix entry (SHAKE128, 504 bytes)': {
+    ours: () => {
+      const nextBlock = shake128Blocks(seed);
+      for (let i = 0; i < 3; i += 1) nextBlock();
+    },
+    noble: () => shake128.create({}).update(seed).xof(504),
+  },
+  'noise (SHAKE256, 128 bytes)': { ours: () => shake256(128, seed), noble: () => nobleShake256(seed, { dkLen: 128 }) },
+  'public key (SHA3-256, 1184 bytes)': { ours: () => sha3x256(publicKey), noble: () => sha3_256(publicKey) },
+};
+const hashRows = {};
+for (const [name, tasks] of Object.entries(hashes)) {
+  const { ours, noble } = await measureTogether(tasks);
+  hashRows[name] = { ours: ms(ours), noble: ms(noble), speedup: times(noble / ours) };
+}
+console.log('Hashing against @noble/hashes');
+console.table(hashRows);
 console.log('Decapsulation timing, valid against forged ciphertexts');
 console.table([timingLeak(), timingLeak(), timingLeak()]);

@@ -1,23 +1,13 @@
-import { sha3_256, sha3_512, shake256 } from '@noble/hashes/sha3.js';
 import { Q } from './field.js';
 import { inverseNtt, multiplyVectors, ntt, toMontgomery } from './ntt.js';
 import { add, compress, decode, decompress, encode, encodeFull, subtract } from './poly.js';
 import { sampleNoise, sampleUniform } from './sampling.js';
+import { sha3x256, sha3x512, shake256 } from './sha3.js';
 
 const POLY = 384;
 const SEED = 32;
 
 const range = (length, make) => Array.from({ length }, (_, i) => make(i));
-
-function concat(...parts) {
-  const out = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
-  let offset = 0;
-  for (const part of parts) {
-    out.set(part, offset);
-    offset += part.length;
-  }
-  return out;
-}
 
 // Compares every byte whatever the outcome. Returns 0 when equal, 1 otherwise.
 function differs(a, b) {
@@ -55,7 +45,7 @@ export function createKem({ name, k, eta1, du, dv }) {
     const expanded = {
       t,
       columns: transpose(expandMatrix(publicKey.subarray(POLY * k))),
-      hash: sha3_256(publicKey),
+      hash: sha3x256(publicKey),
     };
     publicKeys.set(publicKey, expanded);
     return expanded;
@@ -105,7 +95,7 @@ export function createKem({ name, k, eta1, du, dv }) {
   // The seeds are parameters only so that test vectors can fix them.
   function generateKeyPair(seed = crypto.getRandomValues(new Uint8Array(2 * SEED))) {
     expectBytes(seed, 2 * SEED, 'seed');
-    const expandedSeed = sha3_512(concat(seed.subarray(0, SEED), Uint8Array.of(k)));
+    const expandedSeed = sha3x512(seed.subarray(0, SEED), [k]);
     const rho = expandedSeed.subarray(0, SEED);
     const sigma = expandedSeed.subarray(SEED);
 
@@ -123,7 +113,7 @@ export function createKem({ name, k, eta1, du, dv }) {
     }
     publicKey.set(rho, POLY * k);
     privateKey.set(publicKey, POLY * k);
-    privateKey.set(sha3_256(publicKey), POLY * k + publicKeySize);
+    privateKey.set(sha3x256(publicKey), POLY * k + publicKeySize);
     privateKey.set(seed.subarray(SEED), privateKeySize - SEED);
     return { publicKey, privateKey };
   }
@@ -131,7 +121,7 @@ export function createKem({ name, k, eta1, du, dv }) {
   function encapsulate(publicKey, message = crypto.getRandomValues(new Uint8Array(SEED))) {
     expectBytes(message, SEED, 'message');
     const expanded = expandPublicKey(publicKey);
-    const derived = sha3_512(concat(message, expanded.hash));
+    const derived = sha3x512(message, expanded.hash);
     return {
       ciphertext: encrypt(expanded, message, derived.subarray(SEED)),
       sharedSecret: derived.slice(0, SEED),
@@ -145,8 +135,8 @@ export function createKem({ name, k, eta1, du, dv }) {
     const { s, publicKey, z } = expandPrivateKey(privateKey);
     const expanded = expandPublicKey(publicKey);
     const message = decrypt(s, ciphertext);
-    const derived = sha3_512(concat(message, expanded.hash));
-    const rejected = shake256(concat(z, ciphertext), { dkLen: SEED });
+    const derived = sha3x512(message, expanded.hash);
+    const rejected = shake256(SEED, z, ciphertext);
     const mask = -differs(ciphertext, encrypt(expanded, message, derived.subarray(SEED)));
     const sharedSecret = new Uint8Array(SEED);
     for (let i = 0; i < SEED; i += 1) sharedSecret[i] = (derived[i] & ~mask) | (rejected[i] & mask);

@@ -7,6 +7,7 @@ import { mlKem1024, mlKem512, mlKem768 } from './index';
 import vectors from './nist-vectors.json';
 import { inverseNtt, multiplyVectors, ntt } from './ntt';
 import { compress, decode, decompress, encode } from './poly';
+import { sha3x256, sha3x512, shake128Blocks, shake256 } from './sha3';
 
 const kems = { 'ML-KEM-512': mlKem512, 'ML-KEM-768': mlKem768, 'ML-KEM-1024': mlKem1024 };
 const libraries = { 'ML-KEM-512': new MlKem512(), 'ML-KEM-768': new MlKem768(), 'ML-KEM-1024': new MlKem1024() };
@@ -62,6 +63,36 @@ test.each(Object.keys(kems))('%s is interchangeable with the mlkem library', asy
     sent.ciphertext[i] ^= 1;
     expect(ours.decapsulate(sent.ciphertext, privateKey)).toEqual(await library.decap(sent.ciphertext, privateKey));
   }
+});
+
+describe('SHA-3', () => {
+  const hex = value => Buffer.from(value).toString('hex');
+  const openssl = (name, message, outputLength) => createHash(name, { outputLength }).update(message).digest('hex');
+
+  test('published digests of the empty message', () => {
+    expect(hex(sha3x256())).toBe('a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a');
+    expect(hex(shake256(32))).toBe('46b9dd2b0ba88d13233b3feb743eeb243fcd52ea62b81b82b50c27646ed5762f');
+  });
+
+  test('matches OpenSSL for every length around the block sizes', () => {
+    for (let length = 0; length <= 400; length += 1) {
+      const message = Uint8Array.from({ length }, (_, i) => (i * 31 + length) & 255);
+      const parts = [message.subarray(0, length >> 1), message.subarray(length >> 1)];
+      expect(hex(sha3x256(...parts))).toBe(openssl('sha3-256', message));
+      expect(hex(sha3x512(...parts))).toBe(openssl('sha3-512', message));
+      expect(hex(shake256(length + 1, ...parts))).toBe(openssl('shake256', message, length + 1));
+      const nextBlock = shake128Blocks(...parts);
+      expect(hex(nextBlock()) + hex(nextBlock())).toBe(openssl('shake128', message, 336));
+    }
+  });
+
+  test('streams do not disturb each other', () => {
+    const [a, b] = [shake128Blocks([1]), shake128Blocks([2])];
+    const mixed = [hex(a()), hex(b()), hex(a()), hex(b())];
+    sha3x256([3]);
+    expect(mixed[0] + mixed[2]).toBe(openssl('shake128', Uint8Array.of(1), 336));
+    expect(mixed[1] + mixed[3]).toBe(openssl('shake128', Uint8Array.of(2), 336));
+  });
 });
 
 test('wrong sizes are rejected', () => {

@@ -1,10 +1,10 @@
 // The two variants compared in the paper, rebuilt from its description. They
 // exist for benchmarks and tests only and never handle real keys.
-import { sha3_512 } from '@noble/hashes/sha3.js';
 import { N, Q, barrettReduce, montgomeryMultiply } from './field.js';
 import { ZETAS, multiplyVectors, ntt, toMontgomery } from './ntt.js';
 import { add } from './poly.js';
 import { sampleNoise, sampleUniform } from './sampling.js';
+import { sha3x512 } from './sha3.js';
 
 const range = (length, make) => Array.from({ length }, (_, i) => make(i));
 
@@ -63,7 +63,7 @@ export function keyGenerationSteps(variant, k, eta) {
     return rows.map((a, i) => add(row(a, s), transform(small[k + i].slice())));
   };
   const full = () => {
-    const seed = sha3_512(crypto.getRandomValues(new Uint8Array(32)));
+    const seed = sha3x512(crypto.getRandomValues(new Uint8Array(32)));
     const rho = seed.subarray(0, 32);
     const sigma = seed.subarray(32);
     return arithmetic(

@@ -14,7 +14,7 @@ const TABLES = [
   },
   {
     title: 'Key generation with hashing',
-    note: 'Once the arithmetic is fast, SHA-3 takes most of the time.',
+    note: 'The same work plus SHA-3 and SHAKE.',
     columns: ['Schoolbook', 'NTT + Montgomery', 'Ours', 'Ours vs schoolbook'],
     row: ({ keygen: a }) => [ms(a.schoolbook), ms(a.paper), ms(a.ours), ratio(a.schoolbook / a.ours)],
   },
