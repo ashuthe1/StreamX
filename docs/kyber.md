@@ -1,9 +1,7 @@
 # Our Kyber implementation
 
 StreamX encrypts with its own JavaScript implementation of ML-KEM, the NIST standard (FIPS 203) that
-CRYSTALS-Kyber became. It follows the design in our paper, *Optimized Software-Only Implementation of
-CRYSTALS-Kyber for Post-Quantum Cryptography* ([10.5281/zenodo.15504846](https://doi.org/10.5281/Zenodo.15504846)),
-and adds the improvements below. The code is in [`client/src/kyber`](../client/src/kyber).
+CRYSTALS-Kyber became. The code is in [`client/src/kyber`](../client/src/kyber).
 
 It has not been independently audited. Treat it as research code.
 
@@ -16,16 +14,16 @@ It has not been independently audited. Treat it as research code.
 The server hands out public keys, so users have to trust it not to swap them. A key also has no forward
 secrecy: whoever steals a private key can read everything that was encrypted to it.
 
-## From the paper
+## Core techniques
 
-| Paper | Code |
+| Technique | Code |
 | --- | --- |
 | NTT and inverse NTT with precomputed twiddle factors | `ntt.js` |
 | Montgomery reduction | `field.js` |
 | Constant-time comparison, no branches on secrets | `kem.js`, `poly.js`, `sampling.js` |
 | Schoolbook and NTT + Montgomery variants for comparison | `baselines.js` |
 
-## Improvements
+## Beyond the basics
 
 - **Final standard.** FIPS 203 changed how Kyber derives secrets. Following it makes the code
   interoperable with other ML-KEM implementations and testable against NIST's vectors.
@@ -94,9 +92,8 @@ What each step contributed to ML-KEM-768, as the speedup over `mlkem`:
 
 How to read these:
 
-- The first two columns of the first table are rebuilt from the paper's description, because its original
-  code isn't in this repository. The paper reports 125 ms and 72 ms for Kyber512 on unstated hardware, so
-  the absolute numbers can't be compared.
+- The first two columns of the first table are simpler versions of the same arithmetic, kept in
+  `baselines.js` to show what each technique adds.
 - Hashing is still around 70% of key generation, down from around 85%.
 - Browsers differ from Node. In a Chromium-based one, lazy reduction roughly doubled the speed of the
   arithmetic, while our SHA-3 made full ML-KEM-768 operations about 1.4 times faster, less than in Node. The

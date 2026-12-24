@@ -1,5 +1,5 @@
-// The two variants compared in the paper, rebuilt from its description. They
-// exist for benchmarks and tests only and never handle real keys.
+// Two simpler variants to compare against. They exist for benchmarks and tests
+// only and never handle real keys.
 import { N, Q, barrettReduce, montgomeryMultiply } from './field.js';
 import { ZETAS, multiplyVectors, ntt, toMontgomery } from './ntt.js';
 import { add } from './poly.js';
