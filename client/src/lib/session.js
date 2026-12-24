@@ -1,7 +1,7 @@
 import { decryptFile, decryptWith, encryptFile, encryptFor, fromBase64 } from './crypto';
 import { browserStore, ensureKeys } from './keys';
 
-const WS_URL = process.env.REACT_APP_WS_URL || 'ws://localhost:3001';
+const WS_URL = import.meta.env.REACT_APP_WS_URL || 'ws://localhost:3001';
 const ACK_TIMEOUT = 10000;
 
 export const BOT = 'ChatBot';
